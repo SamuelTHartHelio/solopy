@@ -8,6 +8,8 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 
 ARCHIVE = "https://cdaweb.gsfc.nasa.gov/pub/data/solar-orbiter/"
@@ -48,11 +50,16 @@ def download_solo(start_date, stop_date, products, *, data_dir=None):
     root = Path(dpath if data_dir is None else data_dir).expanduser()
     downloaded = []
     with requests.Session() as session:
+        retries = Retry(
+            total=3, backoff_factor=0.5, allowed_methods={"GET"},
+            status_forcelist=(429, 500, 502, 503, 504), raise_on_status=False,
+        )
+        session.mount("https://", HTTPAdapter(max_retries=retries))
         for product in products:
             for directory in PRODUCTS[product]:
                 for year in range(start.year, stop.year + 1):
                     url = f"{ARCHIVE}{directory}/{year}/"
-                    response = session.get(url, timeout=30)
+                    response = _get(session, url, timeout=30)
                     if response.status_code == 404:
                         continue
                     response.raise_for_status()
@@ -75,9 +82,17 @@ def download_solo(start_date, stop_date, products, *, data_dir=None):
     return downloaded
 
 
+def _get(session, url, **kwargs):
+    try:
+        return session.get(url, **kwargs)
+    except requests.RequestException as error:
+        error.add_note(f"CDAWeb request failed: {url}")
+        raise
+
+
 def _save_cdf(session, url, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with session.get(url, stream=True, timeout=60) as response:
+    with _get(session, url, stream=True, timeout=60) as response:
         response.raise_for_status()
         with NamedTemporaryFile(dir=destination.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
