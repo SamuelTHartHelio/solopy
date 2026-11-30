@@ -109,7 +109,8 @@ class EPT:
             total = np.sqrt(np.square(values).sum(axis=1))
         return np.divide(total, count, out=np.full(total.shape, np.nan), where=count > 0)
 
-    def summary_plot(self, species, grouped=0):
+    def summary_plot(self, species, grouped=0, *, axs=None):
+        """Plot EPT flux on a new figure or on the supplied axes."""
         aliases = {"ion": "Ion", "electron": "Electron", "elec": "Electron"}
         particle = aliases.get(species.strip().lower())
         if particle is None:
@@ -125,9 +126,18 @@ class EPT:
             fluxes = [self._aggregate(np.stack(fluxes, axis=1))]
             labels = [f"EPT {particle.capitalize()} Telescope mean"]
 
-        fig, axes = plt.subplots(len(fluxes), 1, sharex=True, squeeze=False, 
-                                 figsize=(9, 2.5 if grouped else 7), layout="constrained")
-        axes = axes[:,0]
+        standalone = axs is None
+        if standalone:
+            fig, axes = plt.subplots(
+                len(fluxes), 1, sharex=True, squeeze=False,
+                figsize=(9, 2.5 if grouped else 7), layout="constrained",
+            )
+            axes = axes[:, 0]
+        else:
+            axes = np.atleast_1d(axs).ravel()
+            if len(axes) != len(fluxes):
+                raise ValueError(f"Expected {len(fluxes)} axes for grouped={grouped}")
+            fig = axes[0].figure
         cmap = plt.cm.turbo.copy()
         cmap.set_bad((0,0,0))
         norm = LogNorm(vmin=1e-1, vmax=1e4)
@@ -138,8 +148,13 @@ class EPT:
             ax.set_ylabel("Energy (MeV)")
             ax.set_title(label, loc="left")
 
-        curate_axes(axes, self.start, self.stop, year=self.start.year)
-        fig.colorbar(mesh, ax=list(axes), label=r"Differential flux $\times E^2$")
+        colorbar_label = r"Differential flux $\times E^2$"
+        if standalone:
+            curate_axes(axes, self.start, self.stop, year=self.start.year)
+            fig.colorbar(mesh, ax=list(axes), label=colorbar_label)
+        else:
+            colorbar_ax = axes[0].inset_axes([1.02, 0.05, 0.02, 0.9])
+            fig.colorbar(mesh, cax=colorbar_ax, label=colorbar_label)
         return fig, axes
 
     def plot_ion_pad(self, ax=None, *, energy=0.67, cg_corr=False, v_sw=400, gamma=1.5):
