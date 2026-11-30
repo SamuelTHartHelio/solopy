@@ -219,7 +219,7 @@ class EPT:
 
 
 if __name__ == '__main__':
-    start, stop = pd.to_datetime('2023-10-17T12:00:00'), pd.to_datetime('2023-10-19T06:00:00')
+    start, stop = pd.to_datetime('2023-10-17T16:00:00'), pd.to_datetime('2023-10-19T06:00:00')
     output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
     ept = EPT(start, stop, cadence='15min', output_dir=output_dir)
     ept.summary_plot(species='ion',grouped=0)
