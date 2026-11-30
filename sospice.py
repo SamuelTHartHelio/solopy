@@ -11,8 +11,6 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import spiceypy
-from codicepy.cospice import COSPICE
 
 #------------------------------GENERAL SETTINGS-------------------------------#
 KERNEL_PATH = Path.home() / 'anaconda3' / 'krnls' / 'solar_sys_pos.txt'
@@ -41,8 +39,10 @@ POLAR = 1
 
 FOOTPOINTS = 0
 EPHEMERIS = 0
-DAILY_DISTANCE = 1
+DAILY_DISTANCE = 0          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
+DISTANCE_HISTOGRAM = 1
 DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_daily_distance.csv'
+DISTANCE_BIN_WIDTH_AU = 0.05
 PLANE = 'XY'                 # Cartesian plane: 'XY', 'XZ', or 'YZ'
 
 #--Polar settings--#
@@ -122,6 +122,8 @@ def highlight_orbit(ax, ephemeris, intervals, coordinates, linewidth):
 
 def export_daily_distance(spice, start, stop, output_file):
     """Write geometric Sun–Solar Orbiter distances at 00:00 UTC in AU."""
+    import spiceypy
+
     start = pd.to_datetime(start, utc=True).tz_convert(None)
     if stop is None:
         first = last = start.normalize()
@@ -144,16 +146,43 @@ def export_daily_distance(spice, start, stop, output_file):
     return table
 
 
+def plot_distance_histogram(csv_path, bin_width=0.05):
+    """Plot the number of daily CSV samples in each radial-distance bin."""
+    if not np.isfinite(bin_width) or bin_width <= 0:
+        raise ValueError('Distance bin width must be positive and finite.')
+    table = pd.read_csv(Path(csv_path).expanduser(), usecols=['Radial_Distance_AU'])
+    distances = pd.to_numeric(table['Radial_Distance_AU'], errors='coerce').to_numpy()
+    if not len(distances) or not np.all(np.isfinite(distances) & (distances > 0)):
+        raise ValueError('The CSV must contain positive, finite radial distances in AU.')
+
+    first = int(np.floor(distances.min() / bin_width))
+    last = max(first + 1, int(np.ceil(distances.max() / bin_width)))
+    edges = np.arange(first, last + 1) * bin_width
+    edges[0] = min(edges[0], distances.min())
+    edges[-1] = max(edges[-1], distances.max())
+    counts, edges = np.histogram(distances, bins=edges)
+    fig, ax = plt.subplots(figsize=(6, 3.5), layout='constrained')
+    ax.stairs(counts, edges, color='tab:blue', linewidth=2)
+    ax.set_xlabel('Solar Orbiter distance from the Sun (AU)')
+    ax.set_ylabel('Days per bin')
+    ax.set_ylim(bottom=0)
+    return fig, ax
+
+
 if __name__ == '__main__':
-    if not (CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS or DAILY_DISTANCE):
-        raise ValueError('Enable at least one COSPICE output.')
+    needs_spice = CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS or DAILY_DISTANCE
+    if not (needs_spice or DISTANCE_HISTOGRAM):
+        raise ValueError('Enable at least one output.')
     if SAVE_FIG:
         Path(SAVE_PATH).mkdir(parents=True, exist_ok=True)
     intervals = load_event_intervals(EVENTS_FILE) if EVENTS_FILE and (CARTESIAN or POLAR) else []
     if intervals and EVENT_TARGET not in SATELLITES:
         raise ValueError('EVENT_TARGET must be included in SATELLITES.')
-    spice = COSPICE(kernel_path=KERNEL_PATH,output_dir=None,
-                    obs=OBSERVER, frame=FRAME, orbit_path=ORBIT_PATH, save_format=SAVE_EXT)
+    if needs_spice:
+        from codicepy.cospice import COSPICE
+
+        spice = COSPICE(kernel_path=KERNEL_PATH, output_dir=None,
+                        obs=OBSERVER, frame=FRAME, orbit_path=ORBIT_PATH, save_format=SAVE_EXT)
     
     ephemerides = {}
     if DAILY_DISTANCE:
@@ -172,7 +201,7 @@ if __name__ == '__main__':
     if EPHEMERIS:
         ephemerides['system'] = spice.system_ephemeris(
             SATELLITES, START, stop=STOP, td=CADENCE)
-    figures = spice.figures
+    figures = spice.figures if needs_spice else {}
     if POLAR:
         fig = figures["polar"]
         fig.set_size_inches(5,5)   # Width and height in inches
@@ -194,8 +223,13 @@ if __name__ == '__main__':
                     print(f'Partly outside plotted ephemeris: {", ".join(clipped)}')
             if SAVE_FIG:
                 fig.savefig(Path(SAVE_PATH) / ('system_ephemeris_' + kind + spice.save_format), dpi=600)
-    spice.output_dir = SAVE_PATH if SAVE_FIG else None
-
+    if needs_spice:
+        spice.output_dir = SAVE_PATH if SAVE_FIG else None
+    if DISTANCE_HISTOGRAM:
+        fig, distance_ax = plot_distance_histogram(DISTANCE_CSV, DISTANCE_BIN_WIDTH_AU)
+        figures['distance_histogram'] = fig
+        if SAVE_FIG:
+            fig.savefig(Path(SAVE_PATH) / ('solar_orbiter_distance_histogram' + SAVE_EXT), dpi=600)
 
     if figures:
         plt.show()
