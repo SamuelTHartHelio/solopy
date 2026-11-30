@@ -193,16 +193,25 @@ class EPT:
         standalone = ax is None
         if standalone:
             _, ax = plt.subplots(figsize=(8, 3))
+        norm = LogNorm()
+        if colors:
+            vmin, vmax = min(colors), max(colors)
+            if vmin == vmax:
+                # Center a one-decade scale on the sole plotted value.
+                vmin /= np.sqrt(10)
+                vmax *= np.sqrt(10)
+            norm = LogNorm(vmin=vmin, vmax=vmax)
         mesh = PolyCollection(vertices, array=np.asarray(colors), cmap="jet",
-                              norm=LogNorm(vmin=1e-1, vmax=1e4), rasterized=True)
+                              norm=norm, rasterized=True)
         ax.add_collection(mesh)
         ax.xaxis_date()
         ax.set_ylim(0, 180)
         ax.set_yticks([0, 45, 90, 135, 180])
         ax.set_ylabel(f"Ion pitch angle (°)\n{channel_energy:.2f} MeV")
-        colorbar_ax = ax.inset_axes([1.02, 0.05, 0.025, 0.9])
-        label = "CG-corrected differential flux" if cg_corr else "Differential flux"
-        ax.figure.colorbar(mesh, cax=colorbar_ax, label=label)
+        if colors:
+            colorbar_ax = ax.inset_axes([1.02, 0.05, 0.025, 0.9])
+            label = "CG-corrected differential flux" if cg_corr else "Differential flux"
+            ax.figure.colorbar(mesh, cax=colorbar_ax, label=label)
         if standalone:
             curate_axes([ax], self.start, self.stop, year=self.start.year)
             ax.figure.subplots_adjust(right=0.82, bottom=0.22)
