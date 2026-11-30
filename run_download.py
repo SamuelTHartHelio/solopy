@@ -1,0 +1,16 @@
+"""Edit the settings below, then run: python run_download.py."""
+
+from download_solo import download_solo
+
+
+START_DATE = "2024-05-01"
+STOP_DATE = "2024-05-03"
+PRODUCTS = ["mag_1min", "sis_30sec"]
+DATA_DIR = "./Data"
+
+
+if __name__ == "__main__":
+    files = download_solo(START_DATE, STOP_DATE, PRODUCTS, data_dir=DATA_DIR)
+    print(f"Downloaded {len(files)} new file(s).")
+    for file in files:
+        print(file)
