@@ -11,6 +11,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import spiceypy
 from codicepy.cospice import COSPICE
 
 #------------------------------GENERAL SETTINGS-------------------------------#
@@ -40,6 +41,8 @@ POLAR = 1
 
 FOOTPOINTS = 0
 EPHEMERIS = 0
+DAILY_DISTANCE = 1
+DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_daily_distance.csv'
 PLANE = 'XY'                 # Cartesian plane: 'XY', 'XZ', or 'YZ'
 
 #--Polar settings--#
@@ -117,8 +120,32 @@ def highlight_orbit(ax, ephemeris, intervals, coordinates, linewidth):
     return skipped, clipped
 
 
+def export_daily_distance(spice, start, stop, output_file):
+    """Write geometric Sun–Solar Orbiter distances at 00:00 UTC in AU."""
+    start = pd.to_datetime(start, utc=True).tz_convert(None)
+    if stop is None:
+        first = last = start.normalize()
+    else:
+        stop = pd.to_datetime(stop, utc=True).tz_convert(None)
+        first, last = start.ceil('D'), stop.floor('D')
+    if not first <= last:
+        raise ValueError('The distance export needs at least one UTC midnight in START–STOP.')
+
+    et, dates = spice.spice_times(first, last, td='1D')
+    positions, _ = spiceypy.spkpos('Solar Orbiter', et, 'J2000', 'NONE', 'Sun')
+    distance_au = np.linalg.norm(positions, axis=-1) / 149_597_870.7
+    table = pd.DataFrame({
+        'Date_UTC': dates.strftime('%Y-%m-%d'),
+        'Radial_Distance_AU': distance_au,
+    })
+    output_file = Path(output_file).expanduser()
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(output_file, index=False)
+    return table
+
+
 if __name__ == '__main__':
-    if not (CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS):
+    if not (CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS or DAILY_DISTANCE):
         raise ValueError('Enable at least one COSPICE output.')
     if SAVE_FIG:
         Path(SAVE_PATH).mkdir(parents=True, exist_ok=True)
@@ -129,6 +156,9 @@ if __name__ == '__main__':
                     obs=OBSERVER, frame=FRAME, orbit_path=ORBIT_PATH, save_format=SAVE_EXT)
     
     ephemerides = {}
+    if DAILY_DISTANCE:
+        daily_distance = export_daily_distance(spice, START, STOP, DISTANCE_CSV)
+        print(f'Saved {len(daily_distance)} daily Solar Orbiter distances to {DISTANCE_CSV}')
     if CARTESIAN:
         ephemerides['cartesian'] = spice.cartesian_plot(
             SATELLITES, START, stop=STOP, td=CADENCE, plane=PLANE, sw_speed=SW_SPEED, **orbit_p)
@@ -143,10 +173,11 @@ if __name__ == '__main__':
         ephemerides['system'] = spice.system_ephemeris(
             SATELLITES, START, stop=STOP, td=CADENCE)
     figures = spice.figures
-    fig = figures["polar"]  # Use "polar" for the polar plot.
-    fig.set_size_inches(5,5)   # Width and height in inches
-    fig.tight_layout()
-    fig.canvas.draw_idle()
+    if POLAR:
+        fig = figures["polar"]
+        fig.set_size_inches(5,5)   # Width and height in inches
+        fig.tight_layout()
+        fig.canvas.draw_idle()
 
     for kind, coordinates in (('cartesian', tuple(PLANE.lower())), ('polar', ('theta', 'r'))):
         if kind in figures:
