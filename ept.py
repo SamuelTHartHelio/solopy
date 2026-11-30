@@ -172,6 +172,10 @@ class EPT:
         times = mag_times[valid]
 
         directions = (field[valid] / magnitude[valid, None])
+        if not times.is_monotonic_increasing:
+            order = times.argsort()
+            times = times[order]
+            directions = directions[order]
         angles = np.degrees(np.arccos(np.clip(directions @ looks.T, -1, 1)))
         first = times.searchsorted(left_edges, side="left")
         stop = times.searchsorted(right_edges, side="left")
