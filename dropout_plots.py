@@ -28,7 +28,7 @@ DROPOUT_CLASS_COLORS = {"R": "navy", "N": "gray", "D": "orange"}
 
 SAVE_FIG = True
 OUTPUT_DIR = EVENTS_FILE.parent
-FORMATS = ('eps')
+FORMATS = ("eps",)
 DPI = 220
 
 
@@ -127,7 +127,7 @@ def plot_dropout_class_histogram(events):
 
 
 def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
-    """Overlay dropout class counts and hourly orbit samples on shared distance bins."""
+    """Stack dropout class counts and overlay a line of hourly orbit samples."""
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError("The distance bin width must be positive and finite.")
     start = pd.to_datetime(events["Start"], format="mixed", utc=True)
@@ -166,14 +166,17 @@ def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
     edges[-1] = max(edges[-1], max_radius)
 
     fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    bottom = np.zeros(len(edges) - 1, dtype=int)
     for code, label in DROPOUT_CLASS_LABELS.items():
         counts, _ = np.histogram(classes.loc[classes["Class"].eq(code), "Distance_AU"], bins=edges)
-        ax.stairs(counts, edges, baseline=None, color=DROPOUT_CLASS_COLORS[code],
-                  linewidth=1.8, label=label)
+        ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge", bottom=bottom,
+               color=DROPOUT_CLASS_COLORS[code], edgecolor="white", linewidth=0.8, label=label)
+        bottom += counts
     hours, _ = np.histogram(radii, bins=edges)
+    centers = (edges[:-1] + edges[1:]) / 2
     orbit_ax = ax.twinx()
-    orbit_line = orbit_ax.stairs(
-        hours, edges, baseline=None, color="black", linestyle="--",
+    orbit_line, = orbit_ax.plot(
+        centers, hours, color="black", linestyle="--",
         linewidth=1.5, label="Orbit sampling",
     )
     orbit_ax.set(ylabel=f"Hours per {bin_width:g} AU bin", ylim=(0, None))
