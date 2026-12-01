@@ -31,14 +31,14 @@ EVENT = 0
 DROPOUT_STYLE = "shade"  # Use "shade" to highlight the full height of each panel.
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
 
-START = "2023-05-01 11:00"
-STOP = "2023-05-01 19:00"
+START = "2023-10-18 02:00"
+STOP = "2023-10-19 00:00"
 PHA_DATA_DIR = Path('/Users/shart/Documents/Work/SOSIS/Data/PHA/txt/')
 MAG_DATA_DIR = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/Data/')
 MAG_RESOLUTION = "1min"
 EPT_DATA_DIR = MAG_DATA_DIR
 EPT_CADENCE = "1min"  # Set to None to omit EPT.
-OUTPUT_FILE = EVENTS_FILE.parent / 'case2.eps'  # Set to a path such as "sis_mag.png" to save the figure.
+OUTPUT_FILE = EVENTS_FILE.parent / 'case3.eps'  # Set to a path such as "sis_mag.png" to save the figure.
 
 
 def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,

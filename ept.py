@@ -151,11 +151,13 @@ class EPT:
             curate_axes(axes, self.start, self.stop, year=self.start.year)
             cbar = fig.colorbar(mesh, ax=list(axes))
         else:
-            colorbar_ax = axes[0].inset_axes([1.02, 0.05, 0.02, 0.9])
+            colorbar_ax = axes[0].inset_axes([1.01, 0.05, 0.015, 0.9])
             cbar = fig.colorbar(mesh, cax=colorbar_ax)
         cbar.set_label(r"Diff. Flux * $E^2$", fontsize=8)
         cbar.ax.tick_params(labelsize=8)
         
+        fig.tight_layout()
+        fig.subplots_adjust(hspace=0.05)
         return fig, axes
 
     def plot_ion_pad(self, ax=None, *, energy=0.67, cg_corr=False, v_sw=400, gamma=1.5):
@@ -239,8 +241,9 @@ class EPT:
 
 
 if __name__ == '__main__':
-    start, stop = pd.to_datetime('2023-06-29T16:00:00'), pd.to_datetime('2023-07-01T16:00:00')
+    start, stop = pd.to_datetime('2023-10-18 02:00:00'), pd.to_datetime('2023-10-19T00:00:00')
     output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
     ept = EPT(start, stop, cadence='1min', output_dir=output_dir)
-    ept.summary_plot(species='ion',grouped=0)
+    fig, axs = ept.summary_plot(species='ion',grouped=0)
+    fig.savefig(output_dir+'ept.png',dpi=600)
     #ept.plot_ion_pad(energy=0.4)
