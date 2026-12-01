@@ -28,6 +28,7 @@ from .sis_pha import SIS_PHA
 
 
 EVENT = 31
+DROPOUT_STYLE = "bar"  # Use "shade" to highlight the full height of each panel.
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
 
 START = "2023-06-30 00:00"
@@ -75,6 +76,8 @@ def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,
 
 
 def main(event_number):
+    if DROPOUT_STYLE not in ("bar", "shade"):
+        raise ValueError('DROPOUT_STYLE must be "bar" or "shade".')
     start, stop = START, STOP
     events = pd.read_csv(EVENTS_FILE, dtype=str, keep_default_na=False)
     if event_number == 0:
@@ -103,12 +106,16 @@ def main(event_number):
     
     for ax in axes:
         for dropout, dropin in visible_pairs[["Dropout", "Dropin"]].itertuples(index=False, name=None):
-            endpoints = [max(dropout, plot_start), min(dropin, plot_stop)]
-            ax.plot(
-                [time.tz_convert(None) for time in endpoints], [0.95, 0.95],
-                transform=ax.get_xaxis_transform(), color="dimgray", linewidth=5,
-                solid_capstyle="butt", scalex=False, scaley=False, zorder=4,
-            )
+            left = max(dropout, plot_start).tz_convert(None)
+            right = min(dropin, plot_stop).tz_convert(None)
+            if DROPOUT_STYLE == "shade":
+                ax.axvspan(left, right, facecolor="dimgray", edgecolor="none", alpha=0.22, zorder=3)
+            else:
+                ax.plot(
+                    [left, right], [0.95, 0.95],
+                    transform=ax.get_xaxis_transform(), color="dimgray", linewidth=5,
+                    solid_capstyle="butt", scalex=False, scaley=False, zorder=4,
+                )
         for kind, time in unmatched[["Marker", "Time"]].itertuples(index=False, name=None):
             color, style = ("dimgray", "-") if kind == "Dropout" else ("gray", "--")
             ax.axvline(time.tz_convert(None), color=color, linestyle=style, linewidth=1)
