@@ -104,23 +104,26 @@ def plot_dropout_class_histogram(events):
     if not classes["Type"].isin(["impulsive", "gradual"]).all():
         raise ValueError("Classified dropouts must belong to impulsive or gradual events.")
 
-    fig, axes = plt.subplots(2, 1, sharex=True, sharey=True,
-                             figsize=FIGSIZE, layout="constrained")
-    for ax, event_type, color in zip(
-        axes, ("impulsive", "gradual"), (IMPULSIVE_COLOR, GRADUAL_COLOR)
+    fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    positions = np.arange(len(labels))
+    width = 0.36
+    for event_type, color, offset in (
+        ("impulsive", IMPULSIVE_COLOR, -width / 2),
+        ("gradual", GRADUAL_COLOR, width / 2),
     ):
         counts = classes.loc[classes["Type"].eq(event_type), "Class"].value_counts()
         counts = counts.reindex(labels, fill_value=0)
-        ax.bar(range(len(labels)), counts, color=color)
-        ax.set_title(f"{event_type.capitalize()} (n={counts.sum()})", loc="left")
-        ax.set_ylabel("Dropouts")
-        ax.yaxis.get_major_locator().set_params(integer=True)
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", alpha=0.2)
-        ax.spines[["top", "right"]].set_visible(False)
-    axes[-1].set_xticks(range(len(labels)), list(labels.values()))
-    fig.suptitle("Dropout classification")
-    return fig, axes
+        ax.bar(positions + offset, counts, width=width, color=color,
+               label=f"{event_type.capitalize()} (n={counts.sum()})")
+    ax.set_xticks(positions, list(labels.values()))
+    ax.set_title("Dropout classification", loc="left")
+    ax.set_ylabel("Dropouts")
+    ax.yaxis.get_major_locator().set_params(integer=True)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", alpha=0.2)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False)
+    return fig, ax
 
 
 if __name__ == "__main__":
@@ -128,7 +131,7 @@ if __name__ == "__main__":
     pairs, review = extract_durations(events)
     fig, ax = plot_duration_histogram(pairs, bin_width=BIN_WIDTH_MIN)
     count_fig, count_ax = plot_marker_count_histogram(events, bin_width=MARKERS_PER_BIN)
-    class_fig, class_axes = plot_dropout_class_histogram(events)
+    class_fig, class_ax = plot_dropout_class_histogram(events)
     if SAVE_FIG:
         output_dir = Path(OUTPUT_DIR).expanduser()
         output_dir.mkdir(parents=True, exist_ok=True)
