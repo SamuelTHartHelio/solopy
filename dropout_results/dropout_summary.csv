@@ -1,0 +1,4 @@
+Type,Pairs,Events,Median_min,Q1_min,Q3_min,Min_min,Max_min
+All,65,28,64.0,33.0,104.0,8.0,466.0
+gradual,27,6,56.0,28.0,76.0,8.0,160.0
+impulsive,38,22,80.0,35.25,120.0,16.0,466.0

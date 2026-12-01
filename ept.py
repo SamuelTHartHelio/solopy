@@ -143,17 +143,19 @@ class EPT:
             mesh = ax.pcolormesh(epochs, energy, (flux * energy**2).T, shading="nearest", 
                                  cmap=cmap, norm=norm, rasterized=True,)
             ax.set_yscale("log")
-            ax.set_ylabel("Energy (MeV)")
+            ax.set_ylabel("Energy (MeV)",fontsize=8)
             ax.annotate(label,xy=(0.005,0.02),xycoords='axes fraction',
                         va='bottom',ha='left',color='white',fontsize=14)
 
-        colorbar_label = r"Differential flux * E$^2$"
         if standalone:
             curate_axes(axes, self.start, self.stop, year=self.start.year)
-            fig.colorbar(mesh, ax=list(axes), label=colorbar_label)
+            cbar = fig.colorbar(mesh, ax=list(axes))
         else:
             colorbar_ax = axes[0].inset_axes([1.02, 0.05, 0.02, 0.9])
-            fig.colorbar(mesh, cax=colorbar_ax, label=colorbar_label)
+            cbar = fig.colorbar(mesh, cax=colorbar_ax)
+        cbar.set_label(r"Diff. Flux * $E^2$", fontsize=8)
+        cbar.ax.tick_params(labelsize=8)
+        
         return fig, axes
 
     def plot_ion_pad(self, ax=None, *, energy=0.67, cg_corr=False, v_sw=400, gamma=1.5):

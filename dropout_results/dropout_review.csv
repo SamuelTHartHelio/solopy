@@ -1,0 +1,26 @@
+Event,Type,Marker,Time,Reason
+1,impulsive,Dropout,2023-01-12 15:04:00+00:00,no later in-window drop-in
+3,impulsive,Dropout,2023-01-23 20:08:00+00:00,no later in-window drop-in
+4,gradual,Dropin,2023-02-12 02:18:00+00:00,unmatched drop-in
+5,gradual,Dropin,2023-02-18 05:32:00+00:00,unmatched drop-in
+5,gradual,Dropin,2023-02-18 09:16:00+00:00,unmatched drop-in
+5,gradual,Dropout,2023-02-18 20:02:00+00:00,no later in-window drop-in
+6,gradual,Dropin,2023-02-25 05:14:00+00:00,unmatched drop-in
+15,impulsive,Dropout,2023-05-01 17:24:00+00:00,no later in-window drop-in
+18,impulsive,Dropin,2023-06-14 19:00:00+00:00,unmatched drop-in
+20,impulsive,Dropin,2023-06-22 02:16:00+00:00,unmatched drop-in
+24,gradual,Dropin,2023-07-21 02:50:00+00:00,unmatched drop-in
+24,gradual,Dropout,2023-07-22 00:24:00+00:00,no later in-window drop-in
+25,impulsive,Dropin,2023-08-14 00:56:00+00:00,unmatched drop-in
+26,impulsive,Dropout,2023-08-15 01:54:00+00:00,superseded by later dropout before drop-in
+27,impulsive,Dropin,2023-08-15 01:54:00+00:00,unmatched drop-in
+27,impulsive,Dropout,2023-08-15 08:08:00+00:00,no later in-window drop-in
+28,impulsive,Dropout,2023-08-15 06:16:00+00:00,no later in-window drop-in
+29,impulsive,Dropin,2023-08-24 16:28:00+00:00,unmatched drop-in
+29,impulsive,Dropout,2023-08-24 21:46:00+00:00,no later in-window drop-in
+30,impulsive,Dropin,2023-08-27 14:06:00+00:00,unmatched drop-in
+31,impulsive,Dropout,2023-10-18 01:04:00+00:00,superseded by later dropout before drop-in
+31,impulsive,Dropout,2023-10-18 04:56:00+00:00,no later in-window drop-in
+32,impulsive,Dropin,2023-10-18 09:12:00+00:00,unmatched drop-in
+35,gradual,Dropout,2023-12-16 13:52:00+00:00,no later in-window drop-in
+35,gradual,Dropout,2023-12-16 17:12:00+00:00,no later in-window drop-in
