@@ -16,8 +16,8 @@ import pandas as pd
 KERNEL_PATH = Path.home() / 'anaconda3' / 'krnls' / 'solar_sys_pos.txt'
 ORBIT_PATH = KERNEL_PATH.parent  # Contains ace_spice/ and wind_spice/ orbit CDFs
 # Use a kernel or metakernel containing the selected targets and time interval.
-START = '2025-02-10T00:00:00'
-STOP = '2026-06-01T00:00:00'     # None for a single time
+START = '2023-01-10T00:00:00'
+STOP = '2023-12-20T00:00:00'     # None for a single time
 CADENCE = '1h'
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')             # Set to Path('events.xlsx') or Path('events.csv')
 EVENT_TARGET = 'Solar Orbiter'
@@ -30,23 +30,23 @@ SATELLITES = ['Earth','Solar Orbiter']
 # ACE/Wind need FRAME='GSE', OBSERVER='Earth', and cospice_utils.py.
 
 SAVE_FIG = 1
-SAVE_EXT = '.png'
+SAVE_EXT = '.eps'
 SAVE_PATH = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/')
 
 #------------------------------OUTPUT SELECTIONS------------------------------#
 CARTESIAN = 0
-POLAR = 0
+POLAR = 1
 
 FOOTPOINTS = 0
 EPHEMERIS = 0
-HOURLY_DISTANCE = 1          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
-DISTANCE_HISTOGRAM = 1
+HOURLY_DISTANCE = 0          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
+DISTANCE_HISTOGRAM = 0
 DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_hourly_distance.csv'
 DISTANCE_BIN_WIDTH_AU = 0.01
 PLANE = 'XY'                 # Cartesian plane: 'XY', 'XZ', or 'YZ'
 
 #--Polar settings--#
-RMAX = 1.1           # Radial limit; AU for Sun-centered plots
+RMAX = 1.2           # Radial limit; AU for Sun-centered plots
 
 # One speed for all targets, or a dictionary with a speed for each SATELLITES entry.
 SW_SPEED = 400               # km/s; used by both spirals and source-surface footpoints

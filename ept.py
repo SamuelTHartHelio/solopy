@@ -147,7 +147,7 @@ class EPT:
             ax.annotate(label,xy=(0.005,0.02),xycoords='axes fraction',
                         va='bottom',ha='left',color='white',fontsize=14)
 
-        colorbar_label = r"Differential flux * E^2$"
+        colorbar_label = r"Differential flux * E$^2$"
         if standalone:
             curate_axes(axes, self.start, self.stop, year=self.start.year)
             fig.colorbar(mesh, ax=list(axes), label=colorbar_label)
@@ -237,8 +237,8 @@ class EPT:
 
 
 if __name__ == '__main__':
-    start, stop = pd.to_datetime('2023-10-17T16:00:00'), pd.to_datetime('2023-10-19T06:00:00')
+    start, stop = pd.to_datetime('2023-06-29T16:00:00'), pd.to_datetime('2023-07-01T16:00:00')
     output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
-    ept = EPT(start, stop, cadence='15min', output_dir=output_dir)
+    ept = EPT(start, stop, cadence='1min', output_dir=output_dir)
     ept.summary_plot(species='ion',grouped=0)
-    ept.plot_ion_pad(energy=0.4)
+    #ept.plot_ion_pad(energy=0.4)

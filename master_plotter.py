@@ -27,11 +27,11 @@ from .ept import EPT
 from .sis_pha import SIS_PHA
 
 
-EVENT = 20
+EVENT = 31
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
 
-START = "2023-10-17 12:00"
-STOP = "2023-10-19 06:00"
+START = "2023-06-30 00:00"
+STOP = "2023-07-01 00:00"
 PHA_DATA_DIR = Path('/Users/shart/Documents/Work/SOSIS/Data/PHA/txt/')
 MAG_DATA_DIR = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/Data/')
 MAG_RESOLUTION = "1min"
