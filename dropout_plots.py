@@ -17,7 +17,7 @@ DISTANCE_CSV = EVENTS_FILE.with_name("solar_orbiter_daily_distance.csv")
 DISTANCE_BIN_WIDTH_AU = 0.1
 BIN_WIDTH_MIN = 24
 MARKERS_PER_BIN = 2
-FIGSIZE = (5,5)
+FIGSIZE = (4.5,4.5)
 BAR_COLOR = 'dimgray'
 MEDIAN_COLOR = "#7C3124"
 SHOW_MEDIAN = True
@@ -26,9 +26,9 @@ GRADUAL_COLOR = "orange"
 DROPOUT_CLASS_LABELS = {"R": r"$\mathbf{B}$ rotation", "N": "No IMF change", "D": r"$|B|$ decrease"}
 DROPOUT_CLASS_COLORS = {"R": "navy", "N": "gray", "D": "orange"}
 
-SAVE_FIG = False
-OUTPUT_DIR = Path("dropout_figures")
-FORMATS = ("png", "pdf")
+SAVE_FIG = True
+OUTPUT_DIR = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
+FORMATS = ('eps')
 DPI = 220
 
 

@@ -29,7 +29,7 @@ FRAME = 'HEE'           # 'ECLIPJ2000', 'IAU_SUN', 'GSE', or 'HEE'
 SATELLITES = ['Earth','Solar Orbiter']
 # ACE/Wind need FRAME='GSE', OBSERVER='Earth', and cospice_utils.py.
 
-SAVE_FIG = 1
+SAVE_FIG = 0
 SAVE_EXT = '.eps'
 SAVE_PATH = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/')
 
@@ -39,10 +39,10 @@ POLAR = 1
 
 FOOTPOINTS = 0
 EPHEMERIS = 0
-HOURLY_DISTANCE = 0          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
-DISTANCE_HISTOGRAM = 0
+HOURLY_DISTANCE = 1          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
+DISTANCE_HISTOGRAM = 1
 DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_hourly_distance.csv'
-DISTANCE_BIN_WIDTH_AU = 0.01
+DISTANCE_BIN_WIDTH_AU = 0.05
 PLANE = 'XY'                 # Cartesian plane: 'XY', 'XZ', or 'YZ'
 
 #--Polar settings--#
