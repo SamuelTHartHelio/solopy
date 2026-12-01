@@ -13,8 +13,8 @@ else:
 
 
 EVENTS_FILE = DEFAULT_EVENTS_FILE
-DISTANCE_CSV = EVENTS_FILE.with_name("solar_orbiter_daily_distance.csv")
-DISTANCE_BIN_WIDTH_AU = 0.1
+DISTANCE_CSV = EVENTS_FILE.with_name("solar_orbiter_hourly_distance.csv")
+DISTANCE_BIN_WIDTH_AU = 0.05
 BIN_WIDTH_MIN = 24
 MARKERS_PER_BIN = 2
 FIGSIZE = (4.5,4.5)
@@ -27,7 +27,7 @@ DROPOUT_CLASS_LABELS = {"R": r"$\mathbf{B}$ rotation", "N": "No IMF change", "D"
 DROPOUT_CLASS_COLORS = {"R": "navy", "N": "gray", "D": "orange"}
 
 SAVE_FIG = True
-OUTPUT_DIR = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
+OUTPUT_DIR = EVENTS_FILE.parent
 FORMATS = ('eps')
 DPI = 220
 
@@ -126,8 +126,8 @@ def plot_dropout_class_histogram(events):
     return fig, ax
 
 
-def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.1):
-    """Stack class counts using one interpolated distance per event midpoint."""
+def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
+    """Overlay dropout class counts and hourly orbit samples on shared distance bins."""
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError("The distance bin width must be positive and finite.")
     start = pd.to_datetime(events["Start"], format="mixed", utc=True)
@@ -158,25 +158,32 @@ def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.1):
     classes = _dropout_classes(events.assign(Distance_AU=distance))
     if classes.empty:
         raise ValueError("No classified dropouts to plot.")
-    first = int(np.floor(distance.min() / bin_width))
-    last = max(first + 1, int(np.ceil(distance.max() / bin_width)))
+    min_radius, max_radius = radii.min(), radii.max()
+    first = int(np.floor(min_radius / bin_width))
+    last = max(first + 1, int(np.ceil(max_radius / bin_width)))
     edges = np.arange(first, last + 1) * bin_width
-    edges[0] = min(edges[0], distance.min())
-    edges[-1] = max(edges[-1], distance.max())
+    edges[0] = min(edges[0], min_radius)
+    edges[-1] = max(edges[-1], max_radius)
 
     fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
-    bottom = np.zeros(len(edges) - 1)
     for code, label in DROPOUT_CLASS_LABELS.items():
         counts, _ = np.histogram(classes.loc[classes["Class"].eq(code), "Distance_AU"], bins=edges)
-        ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge", bottom=bottom,
-               color=DROPOUT_CLASS_COLORS[code], edgecolor="white", linewidth=0.8, label=label)
-        bottom += counts
+        ax.stairs(counts, edges, baseline=None, color=DROPOUT_CLASS_COLORS[code],
+                  linewidth=1.8, label=label)
+    hours, _ = np.histogram(radii, bins=edges)
+    orbit_ax = ax.twinx()
+    orbit_line = orbit_ax.stairs(
+        hours, edges, baseline=None, color="black", linestyle="--",
+        linewidth=1.5, label="Orbit sampling",
+    )
+    orbit_ax.set(ylabel=f"Hours per {bin_width:g} AU bin", ylim=(0, None))
     ax.set(xlabel="Solar Orbiter distance at event midpoint (AU)",
-           ylabel=f"Dropouts per {bin_width:g} AU bin")
+           ylabel=f"Dropouts per {bin_width:g} AU bin", ylim=(0, None))
     ax.yaxis.get_major_locator().set_params(integer=True)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
-    ax.legend(frameon=False)
+    handles, labels = ax.get_legend_handles_labels()
+    orbit_ax.legend([*handles, orbit_line], [*labels, orbit_line.get_label()], frameon=False)
     return fig, ax
 
 
