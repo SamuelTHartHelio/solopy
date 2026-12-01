@@ -124,14 +124,12 @@ class EPT:
         labels = list(telescopes.values())
         if grouped == 1:
             fluxes = [self._aggregate(np.stack(fluxes, axis=1))]
-            labels = [f"EPT {particle.capitalize()} Telescope mean"]
+            labels = [f"EPT {particle.capitalize()}"]
 
         standalone = axs is None
         if standalone:
-            fig, axes = plt.subplots(
-                len(fluxes), 1, sharex=True, squeeze=False,
-                figsize=(9, 2.5 if grouped else 7), layout="constrained",
-            )
+            fig, axes = plt.subplots(len(fluxes), 1, sharex=True, squeeze=False,
+                                     figsize=(9, 2.5 if grouped else 7), layout="constrained")
             axes = axes[:, 0]
         else:
             axes = np.atleast_1d(axs).ravel()
@@ -146,9 +144,10 @@ class EPT:
                                  cmap=cmap, norm=norm, rasterized=True,)
             ax.set_yscale("log")
             ax.set_ylabel("Energy (MeV)")
-            ax.set_title(label, loc="left")
+            ax.annotate(label,xy=(0.005,0.02),xycoords='axes fraction',
+                        va='bottom',ha='left',color='white',fontsize=14)
 
-        colorbar_label = r"Differential flux $\times E^2$"
+        colorbar_label = r"Differential flux * E^2$"
         if standalone:
             curate_axes(axes, self.start, self.stop, year=self.start.year)
             fig.colorbar(mesh, ax=list(axes), label=colorbar_label)

@@ -4,8 +4,8 @@ from download_solo import download_solo
 
 
 START_DATE = "2024-05-01"
-STOP_DATE = "2024-05-03"
-PRODUCTS = ["mag_1min", "sis_30sec"]
+STOP_DATE = "2026-06-30"
+PRODUCTS = ["mag_1min", "sis_30min","ept_1min"]
 DATA_DIR = "./Data"
 
 

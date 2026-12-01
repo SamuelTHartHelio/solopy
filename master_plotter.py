@@ -27,7 +27,7 @@ from .ept import EPT
 from .sis_pha import SIS_PHA
 
 
-EVENT = 36
+EVENT = 20
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
 
 START = "2023-10-17 12:00"
@@ -97,12 +97,10 @@ def main(event_number):
         review["Reason"].ne("outside event window") & review["Time"].between(plot_start, plot_stop)
     ]
 
-    fig, axes = plot_sis_mag(
-        start, stop, pha_data_dir=PHA_DATA_DIR, mag_data_dir=MAG_DATA_DIR,
-        ept_cadence=EPT_CADENCE, ept_data_dir=EPT_DATA_DIR,
-        mag_resolution=MAG_RESOLUTION, tof=[3,1], freq="8min",
-        mrange=[2,80], exclude_he4=True,
-    )
+    fig, axes = plot_sis_mag(start, stop, pha_data_dir=PHA_DATA_DIR, mag_data_dir=MAG_DATA_DIR,
+                             ept_cadence=EPT_CADENCE, ept_data_dir=EPT_DATA_DIR, mag_resolution=MAG_RESOLUTION, 
+                             tof=[3,1], freq="8min",mrange=[2,80], exclude_he4=True)
+    
     for ax in axes:
         for dropout, dropin in visible_pairs[["Dropout", "Dropin"]].itertuples(index=False, name=None):
             endpoints = [max(dropout, plot_start), min(dropin, plot_stop)]

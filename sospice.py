@@ -16,8 +16,8 @@ import pandas as pd
 KERNEL_PATH = Path.home() / 'anaconda3' / 'krnls' / 'solar_sys_pos.txt'
 ORBIT_PATH = KERNEL_PATH.parent  # Contains ace_spice/ and wind_spice/ orbit CDFs
 # Use a kernel or metakernel containing the selected targets and time interval.
-START = '2023-01-10T00:00:00'
-STOP = '2023-12-20T00:00:00'     # None for a single time
+START = '2025-02-10T00:00:00'
+STOP = '2026-06-01T00:00:00'     # None for a single time
 CADENCE = '1h'
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')             # Set to Path('events.xlsx') or Path('events.csv')
 EVENT_TARGET = 'Solar Orbiter'
@@ -35,14 +35,14 @@ SAVE_PATH = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/')
 
 #------------------------------OUTPUT SELECTIONS------------------------------#
 CARTESIAN = 0
-POLAR = 1
+POLAR = 0
 
 FOOTPOINTS = 0
 EPHEMERIS = 0
-DAILY_DISTANCE = 0          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
+HOURLY_DISTANCE = 1          # Set to 1 to regenerate DISTANCE_CSV with SPICE.
 DISTANCE_HISTOGRAM = 1
-DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_daily_distance.csv'
-DISTANCE_BIN_WIDTH_AU = 0.05
+DISTANCE_CSV = SAVE_PATH / 'solar_orbiter_hourly_distance.csv'
+DISTANCE_BIN_WIDTH_AU = 0.01
 PLANE = 'XY'                 # Cartesian plane: 'XY', 'XZ', or 'YZ'
 
 #--Polar settings--#
@@ -120,7 +120,7 @@ def highlight_orbit(ax, ephemeris, intervals, coordinates, linewidth):
     return skipped, clipped
 
 
-def export_daily_distance(spice, start, stop, output_file):
+def export_hourly_distance(spice, start, stop, output_file):
     """Write geometric Sun–Solar Orbiter distances at 00:00 UTC in AU."""
     import spiceypy
 
@@ -129,15 +129,15 @@ def export_daily_distance(spice, start, stop, output_file):
         first = last = start.normalize()
     else:
         stop = pd.to_datetime(stop, utc=True).tz_convert(None)
-        first, last = start.ceil('D'), stop.floor('D')
+        first, last = start.ceil('h'), stop.floor('h')
     if not first <= last:
         raise ValueError('The distance export needs at least one UTC midnight in START–STOP.')
 
-    et, dates = spice.spice_times(first, last, td='1D')
+    et, dates = spice.spice_times(first, last, td='1h')
     positions, _ = spiceypy.spkpos('Solar Orbiter', et, 'J2000', 'NONE', 'Sun')
     distance_au = np.linalg.norm(positions, axis=-1) / 149_597_870.7
     table = pd.DataFrame({
-        'Date_UTC': dates.strftime('%Y-%m-%d'),
+        'Date_UTC': dates.strftime('%Y-%m-%d %H:%M'),
         'Radial_Distance_AU': distance_au,
     })
     output_file = Path(output_file).expanduser()
@@ -146,8 +146,8 @@ def export_daily_distance(spice, start, stop, output_file):
     return table
 
 
-def plot_distance_histogram(csv_path, bin_width=0.05):
-    """Plot the number of daily CSV samples in each radial-distance bin."""
+def plot_distance_histogram(csv_path, bin_width=0.01):
+    """Plot the number of hourly CSV samples in each radial-distance bin."""
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError('Distance bin width must be positive and finite.')
     table = pd.read_csv(Path(csv_path).expanduser(), usecols=['Radial_Distance_AU'])
@@ -170,7 +170,7 @@ def plot_distance_histogram(csv_path, bin_width=0.05):
 
 
 if __name__ == '__main__':
-    needs_spice = CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS or DAILY_DISTANCE
+    needs_spice = CARTESIAN or POLAR or FOOTPOINTS or EPHEMERIS or HOURLY_DISTANCE
     if not (needs_spice or DISTANCE_HISTOGRAM):
         raise ValueError('Enable at least one output.')
     if SAVE_FIG:
@@ -185,9 +185,9 @@ if __name__ == '__main__':
                         obs=OBSERVER, frame=FRAME, orbit_path=ORBIT_PATH, save_format=SAVE_EXT)
     
     ephemerides = {}
-    if DAILY_DISTANCE:
-        daily_distance = export_daily_distance(spice, START, STOP, DISTANCE_CSV)
-        print(f'Saved {len(daily_distance)} daily Solar Orbiter distances to {DISTANCE_CSV}')
+    if HOURLY_DISTANCE:
+        hourly_distance = export_hourly_distance(spice, START, STOP, DISTANCE_CSV)
+        print(f'Saved {len(hourly_distance)} hourly Solar Orbiter distances to {DISTANCE_CSV}')
     if CARTESIAN:
         ephemerides['cartesian'] = spice.cartesian_plot(
             SATELLITES, START, stop=STOP, td=CADENCE, plane=PLANE, sw_speed=SW_SPEED, **orbit_p)

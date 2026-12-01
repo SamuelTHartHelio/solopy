@@ -13,10 +13,10 @@ else:
 
 
 EVENTS_FILE = DEFAULT_EVENTS_FILE
-BIN_WIDTH_MIN = 30
-MARKERS_PER_BIN = 1
-FIGSIZE = (7.2, 4)
-BAR_COLOR = "#287996"
+BIN_WIDTH_MIN = 24
+MARKERS_PER_BIN = 2
+FIGSIZE = (5,5)
+BAR_COLOR = 'dimgray'
 MEDIAN_COLOR = "#7C3124"
 SHOW_MEDIAN = True
 IMPULSIVE_COLOR = "navy"
@@ -28,7 +28,7 @@ FORMATS = ("png", "pdf")
 DPI = 220
 
 
-def plot_duration_histogram(pairs, bin_width=30):
+def plot_duration_histogram(pairs, bin_width=8):
     """Plot durations from complete dropout–drop-in pairs."""
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError("The bin width must be positive and finite.")
@@ -48,21 +48,17 @@ def plot_duration_histogram(pairs, bin_width=30):
                    label=f"Median: {median:g} min")
         ax.legend(frameon=False)
 
-    ax.set(xlabel="Dropout duration (minutes)",
-           ylabel=f"Complete pairs per {bin_width:g}-minute bin",
+    ax.set(xlabel="Dropout Duration (min)",
+           ylabel=f"Pairs per {bin_width:g}-minute Bin",
            xlim=(0, edges[-1]))
-    ax.set_title(
-        f"Dropout durations\n{len(pairs)} complete pairs across "
-        f"{pairs['Event'].nunique()} event windows",
-        loc="left",
-    )
+
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
-    ax.spines[["top", "right"]].set_visible(False)
+    #ax.spines[["top", "right"]].set_visible(False)
     return fig, ax
 
 
-def plot_marker_count_histogram(events, bin_width=1):
+def plot_marker_count_histogram(events, bin_width=2):
     """Count dropout and drop-in timestamps together for each event row."""
     if not isinstance(bin_width, (int, np.integer)) or bin_width < 1:
         raise ValueError("The marker bin width must be a positive integer.")
@@ -70,32 +66,30 @@ def plot_marker_count_histogram(events, bin_width=1):
         raise ValueError("No event rows to plot.")
 
     markers = events[["Dropout", "Dropin"]].fillna("")
-    counts = sum(
-        markers[column].map(lambda cell: sum(bool(item.strip()) for item in cell.split(";")))
-        for column in markers
-    )
+    counts = sum(markers[column].map(lambda cell: sum(bool(item.strip()) for item in cell.split(";")))
+                 for column in markers)
     edges = np.arange(0, counts.max() // bin_width + 2) * bin_width - 0.5
+    median = counts.median()
 
     fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
+    ax.axvline(median, color=MEDIAN_COLOR, linestyle="--", linewidth=1.8,
+               label=f"Median: {median:g}")
+    ax.legend(frameon=False)
+        
     ax.hist(counts, bins=edges, color=BAR_COLOR, edgecolor="white", linewidth=0.8)
-    ax.set(xlabel="Dropouts + drop-ins per event", ylabel="Number of events",
-           xlim=(edges[0], edges[-1]))
+    ax.set(xlabel="Dropouts + Dropins per event", ylabel="Num. of Events", xlim=(edges[0], edges[-1]))
     ax.xaxis.get_major_locator().set_params(integer=True)
     ax.yaxis.get_major_locator().set_params(integer=True)
-    ax.set_title("Dropout and drop-in counts per event", loc="left")
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
-    ax.spines[["top", "right"]].set_visible(False)
     return fig, ax
 
 
 def plot_dropout_class_histogram(events):
     """Count individual dropout classifications by event type."""
     labels = {"R": r"$\mathbf{B}$ rotation", "N": "No IMF change", "D": r"$|B|$ decrease"}
-    classes = events.assign(
-        Type=events["Type"].str.strip().str.casefold(),
-        Class=events["Dropout Class"].fillna("").str.split(";"),
-    ).explode("Class")
+    classes = events.assign(Type=events["Type"].str.strip().str.casefold(),
+                            Class=events["Dropout Class"].fillna("").str.split(";")).explode("Class")
     classes["Class"] = classes["Class"].str.strip().str.upper()
     classes = classes.loc[classes["Class"].ne("")]
     unexpected = sorted(set(classes["Class"]) - labels.keys())
@@ -107,21 +101,18 @@ def plot_dropout_class_histogram(events):
     fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
     positions = np.arange(len(labels))
     width = 0.36
-    for event_type, color, offset in (
-        ("impulsive", IMPULSIVE_COLOR, -width / 2),
-        ("gradual", GRADUAL_COLOR, width / 2),
-    ):
+    for event_type, color, offset in (("impulsive", IMPULSIVE_COLOR, -width / 2),
+                                      ("gradual", GRADUAL_COLOR, width / 2)):
         counts = classes.loc[classes["Type"].eq(event_type), "Class"].value_counts()
         counts = counts.reindex(labels, fill_value=0)
         ax.bar(positions + offset, counts, width=width, color=color,
                label=f"{event_type.capitalize()} (n={counts.sum()})")
     ax.set_xticks(positions, list(labels.values()))
-    ax.set_title("Dropout classification", loc="left")
-    ax.set_ylabel("Dropouts")
+    ax.set_ylabel("Num. of Dropouts")
     ax.yaxis.get_major_locator().set_params(integer=True)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
-    ax.spines[["top", "right"]].set_visible(False)
+    #ax.spines[["top", "right"]].set_visible(False)
     ax.legend(frameon=False)
     return fig, ax
 
