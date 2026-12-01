@@ -131,6 +131,7 @@ class EPT:
             fig, axes = plt.subplots(len(fluxes), 1, sharex=True, squeeze=False,
                                      figsize=(9, 2.5 if grouped else 7), layout="constrained")
             axes = axes[:, 0]
+            fig.get_layout_engine().set(hspace=0.05)
         else:
             axes = np.atleast_1d(axs).ravel()
             if len(axes) != len(fluxes):
@@ -155,9 +156,6 @@ class EPT:
             cbar = fig.colorbar(mesh, cax=colorbar_ax)
         cbar.set_label(r"Diff. Flux * $E^2$", fontsize=8)
         cbar.ax.tick_params(labelsize=8)
-        
-        fig.tight_layout()
-        fig.subplots_adjust(hspace=0.05)
         return fig, axes
 
     def plot_ion_pad(self, ax=None, *, energy=0.67, cg_corr=False, v_sw=400, gamma=1.5):
