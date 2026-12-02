@@ -31,14 +31,14 @@ EVENT = 0
 DROPOUT_STYLE = "shade"  # Use "shade" to highlight the full height of each panel.
 EVENTS_FILE = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/events.csv')
 
-START = "2023-10-18 02:00"
-STOP = "2023-10-19 00:00"
+START = "2023-12-15 01:00"
+STOP = "2023-12-16 00:00"
 PHA_DATA_DIR = Path('/Users/shart/Documents/Work/SOSIS/Data/PHA/txt/')
 MAG_DATA_DIR = Path('/Users/shart/Nextcloud/Shared/NC_Hart/solo/Data/')
 MAG_RESOLUTION = "1min"
 EPT_DATA_DIR = MAG_DATA_DIR
-EPT_CADENCE = "1min"  # Set to None to omit EPT.
-OUTPUT_FILE = EVENTS_FILE.parent / 'case3.eps'  # Set to a path such as "sis_mag.png" to save the figure.
+EPT_CADENCE = None #"1min"  # Set to None to omit EPT.
+OUTPUT_FILE = EVENTS_FILE.parent / 'case5.eps'  # Set to a path such as "sis_mag.png" to save the figure.
 
 
 def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,
@@ -54,7 +54,7 @@ def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,
 
     include_ept = ept_cadence is not None
     heights = [2, 2, 1, 1] if include_ept else [2, 2, 1]
-    fig = plt.figure(figsize=(7, 7.2 if include_ept else 6))
+    fig = plt.figure(figsize=(8, 7 if include_ept else 6))
     axs = fig.subplots(len(heights), 1, sharex=True, gridspec_kw={"height_ratios": heights})
 
     pha.plot_oos_AB(axs=axs[:2], **oos_options)
@@ -105,7 +105,7 @@ def main(event_number):
 
     fig, axes = plot_sis_mag(start, stop, pha_data_dir=PHA_DATA_DIR, mag_data_dir=MAG_DATA_DIR,
                              ept_cadence=EPT_CADENCE, ept_data_dir=EPT_DATA_DIR, mag_resolution=MAG_RESOLUTION, 
-                             tof=[3,1], freq="4min",mrange=[2,80], exclude_he4=True)
+                             tof=[3,1], freq="8min",mrange=[10,80], exclude_he4=True)
     
     for ax in axes:
         for dropout, dropin in visible_pairs[["Dropout", "Dropin"]].itertuples(index=False, name=None):

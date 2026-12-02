@@ -150,7 +150,7 @@ class EPT:
 
         if standalone:
             curate_axes(axes, self.start, self.stop, year=self.start.year)
-            cbar = fig.colorbar(mesh, ax=list(axes))
+            cbar = fig.colorbar(mesh, ax=list(axes),aspect=30, pad=0.01)
         else:
             colorbar_ax = axes[0].inset_axes([1.01, 0.05, 0.015, 0.9])
             cbar = fig.colorbar(mesh, cax=colorbar_ax)
@@ -239,9 +239,9 @@ class EPT:
 
 
 if __name__ == '__main__':
-    start, stop = pd.to_datetime('2023-10-18 02:00:00'), pd.to_datetime('2023-10-19T00:00:00')
+    start, stop = pd.to_datetime('2023-12-15 20:00:00'), pd.to_datetime('2023-12-16T16:00:00')
     output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
     ept = EPT(start, stop, cadence='1min', output_dir=output_dir)
     fig, axs = ept.summary_plot(species='ion',grouped=0)
-    fig.savefig(output_dir+'ept.png',dpi=600)
+    #fig.savefig(output_dir+'ept.png',dpi=600)
     #ept.plot_ion_pad(energy=0.4)
