@@ -81,7 +81,7 @@ def plot_marker_count_histogram(events, bin_width=2):
     ax.legend(frameon=False)
         
     ax.hist(counts, bins=edges, color=BAR_COLOR, edgecolor="white", linewidth=0.8)
-    ax.set(xlabel="Dropouts + Dropins per event", ylabel="Num. of Events", xlim=(edges[0], edges[-1]))
+    ax.set(xlabel="Dropouts + Dropins per event", ylabel="Number of Events", xlim=(edges[0], edges[-1]))
     ax.xaxis.get_major_locator().set_params(integer=True)
     ax.yaxis.get_major_locator().set_params(integer=True)
     ax.set_axisbelow(True)
@@ -117,7 +117,7 @@ def plot_dropout_class_histogram(events):
         ax.bar(positions + offset, counts, width=width, color=color,
                label=f"{event_type.capitalize()} (n={counts.sum()})")
     ax.set_xticks(positions, list(labels.values()))
-    ax.set_ylabel("Num. of Dropouts")
+    ax.set_ylabel("Number of Dropouts")
     ax.yaxis.get_major_locator().set_params(integer=True)
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
