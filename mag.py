@@ -1,10 +1,14 @@
 """Solar Orbiter MAG data and magnetic-field vector plots."""
 
+import sys
 from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import solopy.read_solo as read_solo
 from solopy.solopy_utils import curate_axes
@@ -26,7 +30,8 @@ class MAG:
     def plot_vector(self, ax=None):
         standalone = ax is None
         if standalone:
-            fig, ax = plt.subplots(figsize=(8, 2.5))
+            _, ax = plt.subplots(figsize=(8, 2.5))
+        fig = ax.figure
 
         colors = ["tomato", "darkgreen", "blue", "black"]
         names = ['B$_R$','B$_T$','B$_N$','|B|']
@@ -39,9 +44,38 @@ class MAG:
             curate_axes([ax], self.start, self.stop, year=self.start.year)
             fig.tight_layout()
         return fig, ax
+
+    def plot_angles(self, axs=None):
+        """Plot RTN elevation above azimuth and return the figure and axes."""
+        standalone = axs is None
+        if standalone:
+            _, axs = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
+        if len(axs) != 2 or axs[0] is axs[1] or axs[0].figure is not axs[1].figure:
+            raise ValueError("axs must contain two distinct axes from the same figure")
+        theta_ax, phi_ax = axs
+        fig = theta_ax.figure
+
+        time = np.asarray(self.dat["EPOCH"])
+        theta_ax.plot(time, self.dat["B_th"], color="black", linewidth=0.75)
+        theta_ax.set_ylabel(r"$B_\theta$ (°)", fontsize=8)
+        theta_ax.set_ylim(-90, 90)
+
+        phi = np.asarray(self.dat["B_ph"])
+        # Break the line at the ±180° wrap while preserving both samples.
+        wraps = np.flatnonzero(np.abs(np.diff(phi)) > 180) + 1
+        phi_ax.plot(np.insert(time, wraps, time[wraps]), np.insert(phi, wraps, np.nan),
+                    color="black", linewidth=0.75)
+        phi_ax.set_ylabel(r"$B_\phi$ (°)", fontsize=8)
+        phi_ax.set_ylim(-180, 180)
+        if standalone:
+            curate_axes(axs, self.start, self.stop, year=self.start.year)
+            fig.tight_layout()
+            fig.subplots_adjust(hspace=0.12)
+        return fig, axs
     
 if __name__ == '__main__':
     start, stop = pd.to_datetime('2025-05-16T02:00:00'), pd.to_datetime('2025-05-16T16:00:00')
     output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
     mag = MAG(start, stop, resolution='1min', output_dir=output_dir)
     mag.plot_vector()
+    mag.plot_angles()

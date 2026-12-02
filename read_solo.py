@@ -49,7 +49,8 @@ def load_mag(start, stop, resolution, *, data_dir=None):
     mag['B_RTN'] = np.hstack((mag['B_RTN'],np.array([b_tot]).T))
     mag['LBL1_B_RTN'] = np.array(['B$_R$','B$_T$','B$_N$','|B|'])
     mag['B_th'] = np.arcsin(mag['B_RTN'][:,2]/mag['B_RTN'][:,3])*180/np.pi
-    mag['B_ph'] = np.arctan2(mag['B_RTN'][:,0],-mag['B_RTN'][:,1])*180/np.pi
+    # RTN azimuth is measured from +R toward +T in the R–T plane.
+    mag['B_ph'] = np.degrees(np.arctan2(mag['B_RTN'][:, 1], mag['B_RTN'][:, 0]))
     sisa = np.array([np.cos(150*np.pi/180),np.sin(150*np.pi/180),0])
     sisb = np.array([np.cos(20*np.pi/180),np.sin(20*np.pi/180),0])
     mag['A_pad'] = np.arccos(np.dot(sisa,mag['B_RTN'][:,0:3].T)/np.sqrt(np.sum(mag['B_RTN'][:,0:3]**2,1)))*180/np.pi
