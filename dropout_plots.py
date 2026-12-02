@@ -150,11 +150,7 @@ def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
         raise ValueError(f"Distance CSV does not cover the midpoints of events: {event_ids}")
 
     origin = dates.iloc[0]
-    distance = np.interp(
-        (midpoints - origin).dt.total_seconds(),
-        (dates - origin).dt.total_seconds(),
-        radii,
-    )
+    distance = np.interp((midpoints - origin).dt.total_seconds(), (dates - origin).dt.total_seconds(),radii)
     classes = _dropout_classes(events.assign(Distance_AU=distance))
     if classes.empty:
         raise ValueError("No classified dropouts to plot.")
@@ -176,11 +172,11 @@ def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
         if counts[~sampled].any():
             raise ValueError("A distance bin contains dropouts but no hourly orbit samples.")
         rates = counts[sampled] / hours[sampled]
-        ax.bar(left_edges, rates, width=widths, align="edge", bottom=bottom,
+        ax.bar(left_edges, rates*100.5, width=widths, align="edge", bottom=bottom*100.5,
                color=DROPOUT_CLASS_COLORS[code], edgecolor="white", linewidth=0.8, label=label)
         bottom += rates
-    ax.set(xlabel="Solar Orbiter distance at event midpoint (AU)",
-           ylabel="Dropouts per orbit hour", ylim=(0, None))
+    ax.set(xlabel="Solar Orbiter Distance during Event (AU)",
+           ylabel="Number of Dropouts (Normalized by Orbit Hour)", ylim=(0, None))
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
     ax.legend(frameon=False)
