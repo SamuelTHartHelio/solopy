@@ -49,15 +49,14 @@ class MAG:
         """Plot RTN elevation above azimuth and return the figure and axes."""
         standalone = axs is None
         if standalone:
-            _, axs = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
+            fig, axs = plt.subplots(2, 1, figsize=(8, 4), sharex=True)
         if len(axs) != 2 or axs[0] is axs[1] or axs[0].figure is not axs[1].figure:
             raise ValueError("axs must contain two distinct axes from the same figure")
         theta_ax, phi_ax = axs
-        fig = theta_ax.figure
 
         time = np.asarray(self.dat["EPOCH"])
         theta_ax.plot(time, self.dat["B_th"], color="black", linewidth=0.75)
-        theta_ax.set_ylabel(r"$B_\theta$ (°)", fontsize=8)
+        theta_ax.set_ylabel(r"$B_\theta$ (°)", fontsize=10)
         theta_ax.set_ylim(-90, 90)
 
         phi = np.asarray(self.dat["B_ph"])
@@ -65,7 +64,7 @@ class MAG:
         wraps = np.flatnonzero(np.abs(np.diff(phi)) > 180) + 1
         phi_ax.plot(np.insert(time, wraps, time[wraps]), np.insert(phi, wraps, np.nan),
                     color="black", linewidth=0.75)
-        phi_ax.set_ylabel(r"$B_\phi$ (°)", fontsize=8)
+        phi_ax.set_ylabel(r"$B_\phi$ (°)", fontsize=10)
         phi_ax.set_ylim(-180, 180)
         if standalone:
             curate_axes(axs, self.start, self.stop, year=self.start.year)
@@ -75,7 +74,9 @@ class MAG:
     
 if __name__ == '__main__':
     start, stop = pd.to_datetime('2025-05-16T02:00:00'), pd.to_datetime('2025-05-16T16:00:00')
-    output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/HCS_Dropouts/'
-    mag = MAG(start, stop, resolution='1min', output_dir=output_dir)
+    output_dir = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/Async_SEPs/'
+    mag = MAG(start, stop, resolution='16sec', output_dir=output_dir)
     mag.plot_vector()
-    mag.plot_angles()
+    
+    fig, axs = mag.plot_angles()
+    fig.savefig(output_dir+'imf_angles.eps')
