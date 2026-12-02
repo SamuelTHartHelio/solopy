@@ -127,7 +127,7 @@ def plot_dropout_class_histogram(events):
 
 
 def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
-    """Stack dropout class counts and overlay a line of hourly orbit samples."""
+    """Stack dropout class rates per hour of orbit sampling in each bin."""
     if not np.isfinite(bin_width) or bin_width <= 0:
         raise ValueError("The distance bin width must be positive and finite.")
     start = pd.to_datetime(events["Start"], format="mixed", utc=True)
@@ -166,27 +166,24 @@ def plot_dropout_classes_by_distance(events, distance_csv, bin_width=0.05):
     edges[-1] = max(edges[-1], max_radius)
 
     fig, ax = plt.subplots(figsize=FIGSIZE, layout="constrained")
-    bottom = np.zeros(len(edges) - 1, dtype=int)
+    hours, _ = np.histogram(radii, bins=edges)
+    sampled = hours > 0
+    left_edges = edges[:-1][sampled]
+    widths = np.diff(edges)[sampled]
+    bottom = np.zeros(sampled.sum())
     for code, label in DROPOUT_CLASS_LABELS.items():
         counts, _ = np.histogram(classes.loc[classes["Class"].eq(code), "Distance_AU"], bins=edges)
-        ax.bar(edges[:-1], counts, width=np.diff(edges), align="edge", bottom=bottom,
+        if counts[~sampled].any():
+            raise ValueError("A distance bin contains dropouts but no hourly orbit samples.")
+        rates = counts[sampled] / hours[sampled]
+        ax.bar(left_edges, rates, width=widths, align="edge", bottom=bottom,
                color=DROPOUT_CLASS_COLORS[code], edgecolor="white", linewidth=0.8, label=label)
-        bottom += counts
-    hours, _ = np.histogram(radii, bins=edges)
-    centers = (edges[:-1] + edges[1:]) / 2
-    orbit_ax = ax.twinx()
-    orbit_line, = orbit_ax.plot(
-        centers, hours, color="black", linestyle="--",
-        linewidth=1.5, label="Orbit sampling",
-    )
-    orbit_ax.set(ylabel=f"Hours per {bin_width:g} AU bin", ylim=(0, None))
+        bottom += rates
     ax.set(xlabel="Solar Orbiter distance at event midpoint (AU)",
-           ylabel=f"Dropouts per {bin_width:g} AU bin", ylim=(0, None))
-    ax.yaxis.get_major_locator().set_params(integer=True)
+           ylabel="Dropouts per orbit hour", ylim=(0, None))
     ax.set_axisbelow(True)
     ax.grid(axis="y", alpha=0.2)
-    handles, labels = ax.get_legend_handles_labels()
-    orbit_ax.legend([*handles, orbit_line], [*labels, orbit_line.get_label()], frameon=False)
+    ax.legend(frameon=False)
     return fig, ax
 
 
