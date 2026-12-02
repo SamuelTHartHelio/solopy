@@ -27,10 +27,7 @@ if os.path.dirname(os.getcwd()) not in sys.path: sys.path.insert(0,os.path.dirna
 from solopy import solopy_utils as gf
 
 L2_path = '/Users/shart/Nextcloud/Shared/NC_Hart/solo/Data/'
-
-
     
-
 #-------MAG--------#
 def find_mag(start, stop, resolution, *, data_dir=None):
     root = L2_path if data_dir is None else data_dir
