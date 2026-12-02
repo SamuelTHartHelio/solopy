@@ -20,10 +20,10 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     __package__ = "solopy"
 
-from . import read_solo
 from . import solopy_utils as su
 from .dropout_stats import extract_durations
 from .ept import EPT
+from .mag import MAG
 from .sis_pha import SIS_PHA
 
 
@@ -50,7 +50,7 @@ def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,
         raise ValueError("start must be earlier than stop")
 
     pha = SIS_PHA(start, stop, data_dir=Path(pha_data_dir).expanduser())
-    mag = read_solo.load_mag(start, stop, mag_resolution, data_dir=Path(mag_data_dir).expanduser())
+    mag = MAG(start, stop, mag_resolution, data_dir=mag_data_dir)
 
     include_ept = ept_cadence is not None
     heights = [2, 2, 1, 1] if include_ept else [2, 2, 1]
@@ -63,14 +63,7 @@ def plot_sis_mag(start, stop, *, pha_data_dir, mag_data_dir,
         ept = EPT(start, stop, ept_cadence, data_dir=Path(ept_root).expanduser())
         ept.summary_plot(species="ion", grouped=1, axs=axs[2])
 
-    ax = axs[-1]
-    colors = ['tomato','darkgreen','blue','black']
-    names = ['B$_R$','B$_T$','B$_N$','|B|']
-    for i in range(4):
-        ax.plot(mag["EPOCH"], mag['B_RTN'][:,i], color=colors[i], linewidth=0.9)
-        ax.annotate(names[i],xy=(1.005,0.75-0.19*i),xycoords='axes fraction',
-                    ha='left',color=colors[i],fontsize=12)
-    ax.set_ylabel("Magnetic field (nT)",fontsize=8)
+    mag.plot_vector(ax=axs[-1])
 
     su.curate_axes(axs, start=start, stop=stop, year=start.year)
     fig.tight_layout()
