@@ -15,17 +15,47 @@ from solopy.solopy_utils import curate_axes
 
 
 class MAG:
-    """Load MAG CDFs for a UTC time window at an archive resolution."""
+    """Load MAG CDFs for a UTC time window at a native or coarser cadence."""
 
-    def __init__(self, start, stop, resolution="1min", output_dir=None, *, data_dir=None):
+    def __init__(self, start, stop, resolution=None, output_dir=None, *, cadence=None, data_dir=None):
         self.start = pd.to_datetime(start, utc=True).tz_convert(None)
         self.stop = pd.to_datetime(stop, utc=True).tz_convert(None)
         if not self.start < self.stop:
             raise ValueError("start must be earlier than stop")
-        self.resolution = resolution
+        requested = cadence if cadence is not None else resolution
+        self.cadence = pd.to_timedelta("1min" if requested is None else requested)
+        native = {"1min": pd.Timedelta("1min"), "4sec": pd.Timedelta("4sec")}
+        if cadence is not None and resolution is not None:
+            if resolution not in native:
+                raise ValueError("With cadence=, resolution must be '4sec' or '1min'.")
+            native = {resolution: native[resolution]}
+        self.resolution = next(
+            (name for name, interval in native.items()
+             if self.cadence >= interval and self.cadence % interval == pd.Timedelta(0)),
+            None,
+        )
+        if self.resolution is None:
+            raise ValueError(f"MAG cadence must be a positive integer multiple of {' or '.join(native)}.")
+        interval = native[self.resolution]
+
         self.output_dir = output_dir
         root = None if data_dir is None else Path(data_dir).expanduser()
-        self.dat = read_solo.load_mag(self.start, self.stop, resolution, data_dir=root)
+        self.dat = read_solo.load_mag(self.start, self.stop, self.resolution, data_dir=root)
+        if self.cadence > interval:
+            self.dat = self._rebin_vector()
+
+    def _rebin_vector(self):
+        """Average the RTN vector in full time bins and leave empty bins blank."""
+        epochs = pd.DatetimeIndex(self.dat["EPOCH"])
+        keep = (epochs >= self.start) & (epochs < self.stop)
+        vectors = pd.DataFrame(self.dat["B_RTN"][keep, :3], index=epochs[keep])
+        vectors = vectors.where(np.isfinite(vectors).all(axis=1), axis=0)
+        averaged = vectors.resample(self.cadence, origin=self.start).mean()
+        averaged = averaged.loc[averaged.index + self.cadence <= self.stop]
+        return read_solo._set_mag_vectors({
+            "EPOCH": averaged.index + self.cadence / 2,
+            "B_RTN": averaged.to_numpy(),
+        })
 
     def plot_vector(self, ax=None):
         standalone = ax is None

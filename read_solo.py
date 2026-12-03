@@ -45,6 +45,11 @@ def load_mag(start, stop, resolution, *, data_dir=None):
     cdfs = [pycdf.CDF(f) for f in files]
     mag = pycdf.concatCDF(cdfs)
     mag['EPOCH'] = pd.to_datetime(mag['EPOCH'])
+    return _set_mag_vectors(mag)
+
+
+def _set_mag_vectors(mag):
+    """Add magnitude, angles, and SIS pitch angles to three RTN components."""
     b_tot = np.sqrt(np.sum(mag['B_RTN']**2,axis=1))
     mag['B_RTN'] = np.hstack((mag['B_RTN'],np.array([b_tot]).T))
     mag['LBL1_B_RTN'] = np.array(['B$_R$','B$_T$','B$_N$','|B|'])
