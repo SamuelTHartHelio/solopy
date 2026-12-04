@@ -17,7 +17,7 @@ DISTANCE_CSV = EVENTS_FILE.with_name("solar_orbiter_hourly_distance.csv")
 DISTANCE_BIN_WIDTH_AU = 0.1
 BIN_WIDTH_MIN = 24
 MARKERS_PER_BIN = 2
-FIGSIZE = (4.5,4.5)
+FIGSIZE = (2.5,2.5)
 BAR_COLOR = 'dimgray'
 MEDIAN_COLOR = "#7C3124"
 SHOW_MEDIAN = True
@@ -189,9 +189,9 @@ if __name__ == "__main__":
     fig, ax = plot_duration_histogram(pairs, bin_width=BIN_WIDTH_MIN)
     count_fig, count_ax = plot_marker_count_histogram(events, bin_width=MARKERS_PER_BIN)
     class_fig, class_ax = plot_dropout_class_histogram(events)
-    figures = [(fig, "dropout_duration_histogram"),
-               (count_fig, "dropout_marker_count_histogram"),
-               (class_fig, "dropout_class_histogram")]
+    figures = [(fig, "dropout_duration_histogram")]#,
+               #(count_fig, "dropout_marker_count_histogram"),
+               #(class_fig, "dropout_class_histogram")]
     if Path(DISTANCE_CSV).expanduser().is_file():
         distance_fig, distance_ax = plot_dropout_classes_by_distance(
             events, DISTANCE_CSV, bin_width=DISTANCE_BIN_WIDTH_AU,
