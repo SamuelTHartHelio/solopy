@@ -23,13 +23,13 @@ MAX_GAP = pd.Timedelta(days=30)
 
 def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=None):
     """Load Sun–Solar Orbiter distances sampled at 00:00 UTC."""
-    first = pd.to_datetime(start).ceil("D")
-    last = pd.to_datetime(stop).floor("D")
+    first = pd.to_datetime(start, utc=True).tz_convert(None).ceil("D")
+    last = pd.to_datetime(stop, utc=True).tz_convert(None).floor("D")
     dates = pd.date_range(first, last, freq="D")
 
     if distance_csv is not None:
         table = pd.read_csv(Path(distance_csv).expanduser())
-        table["Date_UTC"] = pd.to_datetime(table["Date_UTC"], format="mixed", utc=True)
+        table["Date_UTC"] = pd.to_datetime(table["Date_UTC"], format="mixed", utc=True).dt.tz_localize(None)
         daily = table.loc[table["Date_UTC"].isin(dates)].set_index("Date_UTC")
         if daily.index.has_duplicates:
             raise ValueError("The distance CSV has duplicate midnight samples.")
@@ -47,10 +47,13 @@ def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=N
 
 
 def find_inner_passes(distance, max_distance=MAX_DISTANCE_AU, max_gap=MAX_GAP):
-    """Return the first and last qualifying daily timestamps for each pass."""
-    inner_dates = distance.loc[distance.lt(max_distance)].sort_index().index.to_series()
-    group = inner_dates.diff().gt(max_gap).cumsum()
-    return inner_dates.groupby(group).agg(Start_UTC="min", Stop_UTC="max").reset_index(drop=True)
+    """Return pass boundaries and the timestamp of minimum sampled distance."""
+    inner = distance.loc[distance.lt(max_distance)].sort_index()
+    dates = inner.index.to_series()
+    group = dates.diff().gt(max_gap).cumsum()
+    passes = dates.groupby(group).agg(Start_UTC="min", Stop_UTC="max")
+    passes["Perihelion_UTC"] = inner.groupby(group).idxmin()
+    return passes.reset_index(drop=True)
 
 
 if __name__ == "__main__":

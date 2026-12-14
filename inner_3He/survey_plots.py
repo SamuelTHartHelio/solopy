@@ -4,13 +4,15 @@ import sys
 from numbers import Integral
 import pandas as pd
 from pathlib import Path
+from matplotlib import ticker
 import matplotlib.pyplot as plt
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from inner_3He.inner_passes import load_daily_distances
 from solopy.sis_pha import SIS_PHA
-from solopy.solopy_utils import curate_axes
+from solopy.solopy_utils import tick_parameters
 
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
@@ -21,7 +23,7 @@ OOS_OPTIONS = {"scope": 'C', "tof": 2, "freq": "10min", "mrange": (10, 80)}
 
 def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
-    passes = pd.read_csv(Path(passes_csv).expanduser(), usecols=["Start_UTC", "Stop_UTC"])
+    passes = pd.read_csv(Path(passes_csv).expanduser())
     if passes.empty:
         raise ValueError("The pass CSV contains no periods to plot.")
     if pass_numbers is not None:
@@ -33,25 +35,39 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
             raise ValueError(f"Choose one or more pass numbers from 1 to {len(passes)}.")
         passes = passes.iloc[[number - 1 for number in numbers]]
 
-    start_times = pd.to_datetime(passes["Start_UTC"])
-    stop_times = pd.to_datetime(passes["Stop_UTC"])
+    start_times = pd.to_datetime(passes["Start_UTC"], format="mixed", utc=True).dt.tz_localize(None)
+    stop_times = pd.to_datetime(passes["Stop_UTC"], format="mixed", utc=True).dt.tz_localize(None)
 
     if not (start_times < stop_times).all():
         raise ValueError("Each selected pass needs a Start_UTC earlier than Stop_UTC.")
 
+    if "Perihelion_UTC" in passes:
+        perihelia = pd.to_datetime(passes["Perihelion_UTC"], format="mixed", utc=True).dt.tz_localize(None)
+    else:
+        perihelia = [load_daily_distances(start, stop).idxmin() for start, stop in zip(start_times, stop_times)]
+    if not all(start <= perihelion <= stop for start, perihelion, stop in zip(start_times, perihelia, stop_times)):
+        raise ValueError("Each selected pass needs a perihelion timestamp within Start_UTC and Stop_UTC.")
+
     fig, axs = plt.subplots(len(passes), 1, squeeze=False, figsize=(9, 2.5 * len(passes)))
     axs = axs[:, 0]
     try:
-        for ax, start, stop in zip(axs, start_times, stop_times):
+        for ax, row, start, stop, perihelion in zip(axs, passes.index, start_times, stop_times, perihelia):
             pha = SIS_PHA(start, stop)
             pha.plot_oos_spec(ax=ax, **oos_options)
-            curate_axes([ax], start, stop)
+            days = range(-12, 13, 4)
+            ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
+            ax.set_xlim(perihelion - pd.Timedelta(days=12), perihelion + pd.Timedelta(days=12))
+            ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(4))
+            tick_parameters(ax, labelbottom=ax is axs[-1])
+            ax.text(0.99, 0.97, f"Pass {row + 1} · {perihelion:%Y-%m-%d} UTC",
+                    transform=ax.transAxes, ha="right", va="top", fontsize=9)
     except (FileNotFoundError, IndexError, ValueError) as error:
         plt.close(fig)
         raise RuntimeError(f"Could not plot the SIS PHA pass {start} to {stop} UTC: {error}") from error
 
+    axs[-1].set_xlabel("Days since perihelion")
     fig.tight_layout()
-    fig.subplots_adjust(hspace=0.35)
+    fig.subplots_adjust(hspace=0.05)
     return fig, axs
 
 
