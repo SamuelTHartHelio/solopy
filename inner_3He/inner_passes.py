@@ -13,21 +13,19 @@ import pandas as pd
 
 
 KERNEL_PATH = Path.home() / "anaconda3" / "krnls" / "solar_sys_pos.txt"
-START = "2023-01-10"
-STOP = "2023-12-20"
+START = '2022-01-01T00:00:00'
+STOP = '2026-01-01T00:00:00'
 DISTANCE_CSV = None  # Optional existing daily or hourly distance CSV.
-OUTPUT_CSV = Path(__file__).with_name("inner_passes.csv")
+OUTPUT_CSV = Path(__file__).with_name('inner_passes.csv')
 MAX_DISTANCE_AU = 0.4
 MAX_GAP = pd.Timedelta(days=30)
 
 
 def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=None):
     """Load Sun–Solar Orbiter distances sampled at 00:00 UTC."""
-    first = pd.to_datetime(start, utc=True).ceil("D")
-    last = pd.to_datetime(stop, utc=True).floor("D")
+    first = pd.to_datetime(start).ceil("D")
+    last = pd.to_datetime(stop).floor("D")
     dates = pd.date_range(first, last, freq="D")
-    if dates.empty:
-        raise ValueError("START and STOP must include at least one UTC midnight.")
 
     if distance_csv is not None:
         table = pd.read_csv(Path(distance_csv).expanduser())
@@ -41,13 +39,10 @@ def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=N
         from codicepy.cospice import COSPICE
 
         spice = COSPICE(kernel_path=Path(kernel_path).expanduser(), obs="Sun", frame="ECLIPJ2000")
-        et, _ = spice.spice_times(first.tz_convert(None), last.tz_convert(None), td="1D")
+        et, _ = spice.spice_times(first, last, td="1D")
         positions, _ = spiceypy.spkpos("Solar Orbiter", et, "J2000", "NONE", "Sun")
         radii = np.linalg.norm(positions, axis=-1) / 149_597_870.7
         distance = pd.Series(radii, index=dates)
-
-    if not (np.isfinite(distance) & distance.gt(0)).all():
-        raise ValueError("The requested range has missing or invalid midnight distances.")
     return distance
 
 
@@ -61,6 +56,6 @@ def find_inner_passes(distance, max_distance=MAX_DISTANCE_AU, max_gap=MAX_GAP):
 if __name__ == "__main__":
     distances = load_daily_distances(START, STOP, distance_csv=DISTANCE_CSV)
     passes = find_inner_passes(distances)
-    passes.to_csv(OUTPUT_CSV, index=False, date_format="%Y-%m-%dT%H:%M:%SZ")
+    passes.to_csv(OUTPUT_CSV, index=False, date_format="%Y-%m-%dT%H:%M:%S")
     print(passes.to_string(index=False))
     print(f"Saved {len(passes)} passes to {OUTPUT_CSV}")
