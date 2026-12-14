@@ -1,10 +1,9 @@
 """Plot one SIS inverse-speed panel per row of inner_passes.csv."""
 
 import sys
-from pathlib import Path
-
-import matplotlib.pyplot as plt
 import pandas as pd
+from pathlib import Path
+import matplotlib.pyplot as plt
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -13,22 +12,16 @@ from solopy.sis_pha import SIS_PHA
 from solopy.solopy_utils import curate_axes
 
 
-PASSES_CSV = Path(__file__).with_name("inner_passes.csv")
-PHA_DATA_DIR = None  # Use the SIS_PHA default, or set your PHA text-file directory.
+PASSES_CSV = Path(__file__)/'inner_passes.csv'
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
-OOS_OPTIONS = {"scope": "A", "tof": 2, "freq": "10min", "mrange": (2, 80)}
+OOS_OPTIONS = {"scope": 'C', "tof": 2, "freq": "10min", "mrange": (10, 80)}
 
 
 def plot_survey(passes_csv=PASSES_CSV, *, data_dir=None, **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
     passes = pd.read_csv(Path(passes_csv).expanduser(), usecols=["Start_UTC", "Stop_UTC"])
-    if passes.empty:
-        raise ValueError("The pass CSV contains no periods to plot.")
-
     start_times = pd.to_datetime(passes["Start_UTC"], format="mixed", utc=True).dt.tz_localize(None)
     stop_times = pd.to_datetime(passes["Stop_UTC"], format="mixed", utc=True).dt.tz_localize(None)
-    if not (start_times < stop_times).all():
-        raise ValueError("Each pass needs a Start_UTC earlier than Stop_UTC.")
 
     fig, axs = plt.subplots(len(passes), 1, squeeze=False, figsize=(9, 2.5 * len(passes)))
     axs = axs[:, 0]
