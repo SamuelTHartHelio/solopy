@@ -16,9 +16,9 @@ from solopy.solopy_utils import tick_parameters
 
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
-PASS_NUMBERS = None  # All passes, or 1-based CSV rows such as [2, 5].
+PASS_NUMBERS = [1,2]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
-OOS_OPTIONS = {"scope": 'C', "tof": 2, "freq": "10min", "mrange": (10, 80)}
+OOS_OPTIONS = {"scope": 'C', "tof": [2,3], "freq": "10min", "mrange": (2,3.5), "exclude_he4": True}
 
 
 def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
@@ -28,10 +28,8 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
         raise ValueError("The pass CSV contains no periods to plot.")
     if pass_numbers is not None:
         numbers = list(pass_numbers)
-        if not numbers or any(
-            isinstance(number, bool) or not isinstance(number, Integral) or not 1 <= number <= len(passes)
-            for number in numbers
-        ):
+        if not numbers or any(isinstance(number, bool) or not isinstance(number, Integral) or not 1 <= number <= len(passes)
+            for number in numbers):
             raise ValueError(f"Choose one or more pass numbers from 1 to {len(passes)}.")
         passes = passes.iloc[[number - 1 for number in numbers]]
 
