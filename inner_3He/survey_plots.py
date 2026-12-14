@@ -12,22 +12,22 @@ from solopy.sis_pha import SIS_PHA
 from solopy.solopy_utils import curate_axes
 
 
-PASSES_CSV = Path(__file__)/'inner_passes.csv'
+PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
 OOS_OPTIONS = {"scope": 'C', "tof": 2, "freq": "10min", "mrange": (10, 80)}
 
 
-def plot_survey(passes_csv=PASSES_CSV, *, data_dir=None, **oos_options):
+def plot_survey(passes_csv=PASSES_CSV,  **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
     passes = pd.read_csv(Path(passes_csv).expanduser(), usecols=["Start_UTC", "Stop_UTC"])
-    start_times = pd.to_datetime(passes["Start_UTC"], format="mixed", utc=True).dt.tz_localize(None)
-    stop_times = pd.to_datetime(passes["Stop_UTC"], format="mixed", utc=True).dt.tz_localize(None)
+    start_times = pd.to_datetime(passes["Start_UTC"])
+    stop_times = pd.to_datetime(passes["Stop_UTC"])
 
     fig, axs = plt.subplots(len(passes), 1, squeeze=False, figsize=(9, 2.5 * len(passes)))
     axs = axs[:, 0]
     try:
         for ax, start, stop in zip(axs, start_times, stop_times):
-            pha = SIS_PHA(start, stop, data_dir=data_dir)
+            pha = SIS_PHA(start, stop)
             pha.plot_oos_spec(ax=ax, **oos_options)
             curate_axes([ax], start, stop)
     except (FileNotFoundError, IndexError, ValueError) as error:
@@ -40,7 +40,7 @@ def plot_survey(passes_csv=PASSES_CSV, *, data_dir=None, **oos_options):
 
 
 if __name__ == "__main__":
-    fig, axs = plot_survey(PASSES_CSV, data_dir=PHA_DATA_DIR, **OOS_OPTIONS)
+    fig, axs = plot_survey(PASSES_CSV, **OOS_OPTIONS)
     if OUTPUT_FILE is not None:
         fig.savefig(Path(OUTPUT_FILE).expanduser(), dpi=300)
     plt.show()
