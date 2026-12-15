@@ -17,7 +17,7 @@ START = '2022-01-01T00:00:00'
 STOP = '2026-01-01T00:00:00'
 DISTANCE_CSV = None  # Optional existing daily or hourly distance CSV.
 OUTPUT_CSV = Path(__file__).with_name('inner_passes.csv')
-HALF_WINDOW = pd.Timedelta(days=15)
+HALF_WINDOW = pd.Timedelta(days=22)
 
 
 def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=None):

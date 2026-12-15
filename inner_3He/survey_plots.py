@@ -16,7 +16,7 @@ from solopy.solopy_utils import tick_parameters
 
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
-PASS_NUMBERS = [1]  # All passes, or 1-based CSV rows such as [2, 5].
+PASS_NUMBERS = [4]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
 OOS_OPTIONS = {"scope": 'C', "tof": [2,3], "freq": "12min", "mrange": (2,3.4), "exclude_he4": True}
 
