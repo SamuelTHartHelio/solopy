@@ -17,7 +17,7 @@ START = '2022-01-01T00:00:00'
 STOP = '2026-01-01T00:00:00'
 DISTANCE_CSV = None  # Optional existing daily or hourly distance CSV.
 OUTPUT_CSV = Path(__file__).with_name('inner_passes.csv')
-MAX_DISTANCE_AU = 0.4
+MAX_DISTANCE_AU = 0.45
 MAX_GAP = pd.Timedelta(days=30)
 
 

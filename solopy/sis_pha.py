@@ -474,14 +474,14 @@ def rollover(E, A, beta, E0):
 
 if __name__ == '__main__':
     output_dir = '/Users/shart/Library/CloudStorage/OneDrive-SWRI/Documents/Presentations/2026/AGU_SolO_IMAP/SolO/'
-    start, stop = pd.to_datetime('2024-04-01T14:00:00'), pd.to_datetime('2024-04-03T21:00:00')
+    start, stop = pd.to_datetime('2024-09-11'), pd.to_datetime('2024-09-14T15:00:00')
     sis_pha = SIS_PHA(start, stop, output_dir=output_dir)
-    fig, axs = sis_pha.plot_oos_AB(tof=[3,1],freq='8min',ebins=200,mrange=[2,80],exclude_he4=True)
+    fig, axs = sis_pha.plot_oos_AB(tof=[3,1],freq='8min',ebins=200,mrange=[10,80],exclude_he4=True)
     # pairs = [(pd.Timestamp("2024-04-01 20:11"), 0.92),(pd.Timestamp("2024-04-03 01:47"), 0.92),]
     # for time, dist in pairs:
     #     for ax in axs:
     #         su.dispersion_plot(ax, dist=dist, time=time, space="inverse_v", erange=[0.02, 1e4], color="black", lw=1.5)
-    fig.savefig(sis_pha.output_dir + 'sunward_AB.png', dpi=600)
+    #fig.savefig(sis_pha.output_dir + 'sunward_AB.png', dpi=600)
 
     #sis_pha.plot_oos_AB(tof=3,freq='12min',ebins=160,mrange=[2,3.5])
 
