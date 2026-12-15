@@ -16,12 +16,24 @@ from solopy.solopy_utils import tick_parameters
 
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
+PLOT_SUNSPOTS = False
+SUNSPOT_CSV = Path(__file__).with_name("SN_d_tot_V2.0.csv")
 PASS_NUMBERS = [4]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
 OOS_OPTIONS = {"scope": 'C', "tof": [2,3], "freq": "12min", "mrange": (2,3.4), "exclude_he4": True}
 
 
-def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
+def load_sunspots(path):
+    """Read SILSO daily total sunspot numbers, leaving gaps for missing days."""
+    data = pd.read_csv(Path(path).expanduser(), sep=";", header=None, usecols=[0, 1, 2, 4])
+    data.columns = ["year", "month", "day", "number"]
+    dates = pd.to_datetime(data[["year", "month", "day"]])
+    numbers = data["number"].mask(data["number"] < 0)
+    return numbers.set_axis(dates).sort_index().asfreq("D")
+
+
+def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False,
+                sunspot_csv=SUNSPOT_CSV, **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
     passes = pd.read_csv(Path(passes_csv).expanduser())
     if passes.empty:
@@ -46,14 +58,29 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
     if not all(start <= perihelion <= stop for start, perihelion, stop in zip(start_times, perihelia, stop_times)):
         raise ValueError("Each selected pass needs a perihelion timestamp within Start_UTC and Stop_UTC.")
 
-    fig, axs = plt.subplots(len(passes), 1, squeeze=False, figsize=(9, 2.5 * len(passes)))
-    axs = axs[:, 0]
+    sunspots = load_sunspots(sunspot_csv) if plot_sunspots else None
+    heights = [2.5, 1.1] if plot_sunspots else [2.5]
+    fig, panels = plt.subplots(len(passes) * len(heights), 1, squeeze=False,
+                               figsize=(9, sum(heights) * len(passes)),
+                               gridspec_kw={"height_ratios": heights * len(passes)})
+    axs = panels[:, 0]
+    tick_limit = HALF_WINDOW.days // 5 * 5
+    days = range(-tick_limit, tick_limit + 1, 5)
     try:
-        for ax, row, perihelion in zip(axs, passes.index, perihelia):
+        for i, (row, perihelion) in enumerate(zip(passes.index, perihelia)):
+            ax = axs[i * len(heights)]
             start, stop = perihelion - HALF_WINDOW, perihelion + HALF_WINDOW
             pha = SIS_PHA(start, stop)
             pha.plot_oos_spec(ax=ax, **oos_options)
-            days = range(-HALF_WINDOW.days, HALF_WINDOW.days + 1, 5)
+            if plot_sunspots:
+                sn_ax = axs[2 * i + 1]
+                sn_ax.sharex(ax)
+                daily = sunspots.loc[start:stop]
+                sn_ax.plot(daily.index, daily.values, ".-", color="tab:orange", lw=1.3)
+                sn_ax.set_ylabel("Sunspot no.")
+                sn_ax.set_ylim(bottom=0, top=max(1, daily.max() * 1.1))
+                sn_ax.yaxis.set_major_locator(ticker.MaxNLocator(3, integer=True, prune="both"))
+                tick_parameters(sn_ax, labelbottom=sn_ax is axs[-1])
             ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
             ax.set_xlim(start, stop)
             ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(5))
@@ -71,7 +98,7 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
 
 
 if __name__ == "__main__":
-    fig, axs = plot_survey(PASSES_CSV, pass_numbers=PASS_NUMBERS, **OOS_OPTIONS)
+    fig, axs = plot_survey(PASSES_CSV, pass_numbers=PASS_NUMBERS, plot_sunspots=PLOT_SUNSPOTS, **OOS_OPTIONS)
     if OUTPUT_FILE is not None:
         fig.savefig(Path(OUTPUT_FILE).expanduser(), dpi=300)
     plt.show()
