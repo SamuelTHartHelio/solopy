@@ -17,19 +17,30 @@ from solopy.solopy_utils import tick_parameters
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
 PLOT_SUNSPOTS = False
-SUNSPOT_CSV = Path(__file__).with_name("SN_d_tot_V2.0.csv")
+SUNSPOT_CSV = Path(__file__).with_name("SN_m_tot_V2.0.csv")
 PASS_NUMBERS = [4]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
 OOS_OPTIONS = {"scope": 'C', "tof": [2,3], "freq": "12min", "mrange": (2,3.4), "exclude_he4": True}
 
 
 def load_sunspots(path):
-    """Read SILSO daily total sunspot numbers, leaving gaps for missing days."""
-    data = pd.read_csv(Path(path).expanduser(), sep=";", header=None, usecols=[0, 1, 2, 4])
-    data.columns = ["year", "month", "day", "number"]
-    dates = pd.to_datetime(data[["year", "month", "day"]])
-    numbers = data["number"].mask(data["number"] < 0)
-    return numbers.set_axis(dates).sort_index().asfreq("D")
+    """Read SILSO monthly means, or average daily records if needed."""
+    path = Path(path).expanduser()
+    if path == SUNSPOT_CSV and not path.exists():
+        path = path.with_name("SN_d_tot_V2.0.csv")
+    data = pd.read_csv(path, sep=";", header=None)
+    if data.shape[1] == 7:  # Monthly SILSO v2
+        dates = pd.to_datetime(dict(year=data[0], month=data[1], day=1))
+        numbers = data[3]
+    elif data.shape[1] == 8:  # Daily SILSO v2
+        dates = pd.to_datetime(dict(year=data[0], month=data[1], day=data[2]))
+        numbers = data[4]
+    else:
+        raise ValueError(f"Unexpected SILSO column count in {path}")
+    monthly = numbers.mask(numbers < 0).set_axis(dates).resample("MS").mean()
+    # Place each mean halfway through its calendar month.
+    monthly.index += pd.to_timedelta(monthly.index.days_in_month / 2, unit="D")
+    return monthly
 
 
 def plot_sunspot_overview(ax, sunspots, passes, selected):
@@ -38,10 +49,10 @@ def plot_sunspot_overview(ax, sunspots, passes, selected):
     last = pd.to_datetime(passes["Stop_UTC"], utc=True, format="mixed").max().tz_localize(None)
     first = min(first, min(selected.values()) - HALF_WINDOW) - HALF_WINDOW
     last = max(last, max(selected.values()) + HALF_WINDOW) + HALF_WINDOW
-    daily = sunspots.loc[first:last]
-    ax.plot(daily.index, daily.values, color="0.25", lw=0.7)
+    monthly = sunspots.loc[first:last]
+    ax.plot(monthly.index, monthly.values, color="0.25", lw=1.2)
     ax.set_xlim(first, last)
-    ax.set_ylim(0, max(1, daily.max() * 1.25))
+    ax.set_ylim(0, max(1, monthly.max() * 1.25))
     ax.set_ylabel("Sunspot no.")
     ax.yaxis.set_major_locator(ticker.MaxNLocator(4, integer=True))
     ax.yaxis.tick_left()
@@ -109,6 +120,9 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False
     axs[-1].set_xlabel("Days since perihelion")
     fig.tight_layout()
     fig.subplots_adjust(hspace=0.05)
+    if plot_sunspots:
+        box = axs[0].get_position()
+        axs[0].set_position([box.x0 + box.width / 4, box.y0, box.width / 2, box.height])
     return fig, axs
 
 
