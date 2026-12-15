@@ -17,8 +17,7 @@ START = '2022-01-01T00:00:00'
 STOP = '2026-01-01T00:00:00'
 DISTANCE_CSV = None  # Optional existing daily or hourly distance CSV.
 OUTPUT_CSV = Path(__file__).with_name('inner_passes.csv')
-MAX_DISTANCE_AU = 0.45
-MAX_GAP = pd.Timedelta(days=30)
+HALF_WINDOW = pd.Timedelta(days=15)
 
 
 def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=None):
@@ -46,14 +45,18 @@ def load_daily_distances(start, stop, *, kernel_path=KERNEL_PATH, distance_csv=N
     return distance
 
 
-def find_inner_passes(distance, max_distance=MAX_DISTANCE_AU, max_gap=MAX_GAP):
-    """Return pass boundaries and the timestamp of minimum sampled distance."""
-    inner = distance.loc[distance.lt(max_distance)].sort_index()
-    dates = inner.index.to_series()
-    group = dates.diff().gt(max_gap).cumsum()
-    passes = dates.groupby(group).agg(Start_UTC="min", Stop_UTC="max")
-    passes["Perihelion_UTC"] = inner.groupby(group).idxmin()
-    return passes.reset_index(drop=True)
+def find_inner_passes(distance):
+    """Center each pass on a local minimum in the daily distance samples."""
+    daily = distance.dropna().sort_index()
+    minimum = daily.rolling(2 * HALF_WINDOW, center=True, closed="both").min()
+    # Require a turn from decreasing to increasing, excluding partial endpoints.
+    centers = daily.eq(minimum) & daily.lt(daily.shift()) & daily.le(daily.shift(-1))
+    perihelia = daily.index[centers]
+    return pd.DataFrame({
+        "Start_UTC": perihelia - HALF_WINDOW,
+        "Stop_UTC": perihelia + HALF_WINDOW,
+        "Perihelion_UTC": perihelia,
+    })
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from inner_3He.inner_passes import load_daily_distances
+from inner_3He.inner_passes import HALF_WINDOW, load_daily_distances
 from solopy.sis_pha import SIS_PHA
 from solopy.solopy_utils import tick_parameters
 
@@ -49,13 +49,14 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, **oos_options):
     fig, axs = plt.subplots(len(passes), 1, squeeze=False, figsize=(9, 2.5 * len(passes)))
     axs = axs[:, 0]
     try:
-        for ax, row, start, stop, perihelion in zip(axs, passes.index, start_times, stop_times, perihelia):
+        for ax, row, perihelion in zip(axs, passes.index, perihelia):
+            start, stop = perihelion - HALF_WINDOW, perihelion + HALF_WINDOW
             pha = SIS_PHA(start, stop)
             pha.plot_oos_spec(ax=ax, **oos_options)
-            days = range(-12, 13, 4)
+            days = range(-HALF_WINDOW.days, HALF_WINDOW.days + 1, 5)
             ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
-            ax.set_xlim(perihelion - pd.Timedelta(days=12), perihelion + pd.Timedelta(days=12))
-            ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(4))
+            ax.set_xlim(start, stop)
+            ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(5))
             tick_parameters(ax, labelbottom=ax is axs[-1])
             ax.text(0.99, 0.97, f"Pass {row + 1} · {perihelion:%Y-%m-%d} UTC",
                     transform=ax.transAxes, ha="right", va="top", fontsize=9)
