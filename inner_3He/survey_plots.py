@@ -17,6 +17,8 @@ from solopy.solopy_utils import tick_parameters
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
 SUNSPOT_CSV = Path(__file__).with_name("SN_m_tot_V2.0.csv")
+MASK_SEPS = True
+SEP_CSV = Path(__file__).with_name("sep_intervals.csv")
 PLOT_SUNSPOTS = 1
 PASS_NUMBERS = [1]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
@@ -51,8 +53,28 @@ def plot_sunspot_overview(ax, sunspots, selected):
         ax.annotate(str(row + 3), xy=(center,0.92), xycoords=('data','axes fraction'), ha="center", va="center", weight="bold")
 
 
+def load_sep_intervals(path):
+    """Read UTC start and stop times extrapolated to 1/v = 0."""
+    intervals = pd.read_csv(path, usecols=["Start_UTC", "Stop_UTC"])
+    for col in intervals:
+        intervals[col] = pd.to_datetime(intervals[col], format="mixed", utc=True).dt.tz_localize(None)
+    if not (intervals.Start_UTC < intervals.Stop_UTC).all():
+        raise ValueError("Each SEP interval needs a Start_UTC earlier than Stop_UTC.")
+    return intervals
+
+
+def mask_sep_intervals(ax, intervals, start, stop):
+    """Cover dispersed SEP windows without changing the PHA data."""
+    inverse_speed = ax.get_ylim()  # hours per AU
+    delay = pd.to_timedelta([0.4 * y for y in inverse_speed], unit="h")
+    for event in intervals.itertuples():
+        left, right = event.Start_UTC + delay, event.Stop_UTC + delay
+        if right.max() > start and left.min() < stop:
+            ax.fill_betweenx(inverse_speed, left, right, color="0.75", lw=0, zorder=2)
+
+
 def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False,
-                sunspot_csv=SUNSPOT_CSV, **oos_options):
+                sunspot_csv=SUNSPOT_CSV, mask_seps=MASK_SEPS, sep_csv=SEP_CSV, **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
     passes = pd.read_csv(Path(passes_csv).expanduser())
 
@@ -76,6 +98,7 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False
     if not all(start <= perihelion <= stop for start, perihelion, stop in zip(start_times, perihelia, stop_times)):
         raise ValueError("Each selected pass needs a perihelion timestamp within Start_UTC and Stop_UTC.")
 
+    intervals = load_sep_intervals(sep_csv) if mask_seps else None
     sunspots = load_sunspots(sunspot_csv) if plot_sunspots else None
     heights = ([1.5] if plot_sunspots else []) + [2] * len(passes)
     fig, panels = plt.subplots(len(heights), 1, squeeze=False, figsize=(9, sum(heights)),
@@ -92,6 +115,8 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False
         pha.plot_oos_spec(ax=ax, **oos_options)
         ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
         ax.set_xlim(start, stop)
+        if mask_seps:
+            mask_sep_intervals(ax, intervals, start, stop)
         ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(5))
         tick_parameters(ax, labelbottom=ax is axs[-1])
         ax.text(0.99, 0.01, f"Peri {row + 3} · {perihelion:%Y-%m-%d} UTC", transform=ax.transAxes, 
