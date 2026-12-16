@@ -16,62 +16,46 @@ from solopy.solopy_utils import tick_parameters
 
 
 PASSES_CSV = Path(__file__).with_name('inner_passes.csv')
-PLOT_SUNSPOTS = False
 SUNSPOT_CSV = Path(__file__).with_name("SN_m_tot_V2.0.csv")
-PASS_NUMBERS = [4]  # All passes, or 1-based CSV rows such as [2, 5].
+PLOT_SUNSPOTS = 1
+PASS_NUMBERS = [1]  # All passes, or 1-based CSV rows such as [2, 5].
 OUTPUT_FILE = None  # Set to a path such as "inner_3He_survey.pdf" to save.
 OOS_OPTIONS = {"scope": 'C', "tof": [2,3], "freq": "12min", "mrange": (2,3.4), "exclude_he4": True}
 
 
 def load_sunspots(path):
-    """Read SILSO monthly means, or average daily records if needed."""
+    "Read SILSO monthly means SSN"
     path = Path(path).expanduser()
-    if path == SUNSPOT_CSV and not path.exists():
-        path = path.with_name("SN_d_tot_V2.0.csv")
     data = pd.read_csv(path, sep=";", header=None)
-    if data.shape[1] == 7:  # Monthly SILSO v2
-        dates = pd.to_datetime(dict(year=data[0], month=data[1], day=1))
-        numbers = data[3]
-    elif data.shape[1] == 8:  # Daily SILSO v2
-        dates = pd.to_datetime(dict(year=data[0], month=data[1], day=data[2]))
-        numbers = data[4]
-    else:
-        raise ValueError(f"Unexpected SILSO column count in {path}")
+    dates = pd.to_datetime(dict(year=data[0], month=data[1], day=1))
+    numbers = data[3]
     monthly = numbers.mask(numbers < 0).set_axis(dates).resample("MS").mean()
-    # Place each mean halfway through its calendar month.
     monthly.index += pd.to_timedelta(monthly.index.days_in_month / 2, unit="D")
     return monthly
 
-
-def plot_sunspot_overview(ax, sunspots, passes, selected):
+def plot_sunspot_overview(ax, sunspots, selected):
     """Show the full survey timeline and mark the selected SIS windows."""
-    first = pd.to_datetime(passes["Start_UTC"], utc=True, format="mixed").min().tz_localize(None)
-    last = pd.to_datetime(passes["Stop_UTC"], utc=True, format="mixed").max().tz_localize(None)
-    first = min(first, min(selected.values()) - HALF_WINDOW) - HALF_WINDOW
-    last = max(last, max(selected.values()) + HALF_WINDOW) + HALF_WINDOW
+    first, last = pd.to_datetime('2020-02-01'), pd.to_datetime('2027-01-01')
     monthly = sunspots.loc[first:last]
-    ax.plot(monthly.index, monthly.values, color="0.25", lw=1.2)
-    ax.set_xlim(first, last)
-    ax.set_ylim(0, max(1, monthly.max() * 1.25))
-    ax.set_ylabel("Sunspot no.")
+    
+    ax.plot(monthly.index, monthly.values, color='black', lw=1.5)
+    ax.set_xlim(first,last)
+    ax.set_ylim(-2, monthly.max())
+    ax.set_ylabel("Sunspot Num.")
     ax.yaxis.set_major_locator(ticker.MaxNLocator(4, integer=True))
-    ax.yaxis.tick_left()
     ax.xaxis.set_visible(False)
-    for side in ("top", "right", "bottom"):
-        ax.spines[side].set_visible(False)
+    ax.spines[['top','right','bottom']].set_visible(False)
+    
     for row, center in selected.items():
         ax.axvspan(center - HALF_WINDOW, center + HALF_WINDOW, color="tab:orange", alpha=0.3, lw=0)
-        ax.text(center, 0.92, str(row + 1), transform=ax.get_xaxis_transform(),
-                ha="center", va="center", weight="bold")
+        ax.annotate(str(row + 3), xy=(center,0.92), xycoords=('data','axes fraction'), ha="center", va="center", weight="bold")
 
 
 def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False,
                 sunspot_csv=SUNSPOT_CSV, **oos_options):
     """Read the pass CSV and draw each time window on its own axis."""
     passes = pd.read_csv(Path(passes_csv).expanduser())
-    all_passes = passes
-    if passes.empty:
-        raise ValueError("The pass CSV contains no periods to plot.")
+
     if pass_numbers is not None:
         numbers = list(pass_numbers)
         if not numbers or any(isinstance(number, bool) or not isinstance(number, Integral) or not 1 <= number <= len(passes)
@@ -93,36 +77,33 @@ def plot_survey(passes_csv=PASSES_CSV, *, pass_numbers=None, plot_sunspots=False
         raise ValueError("Each selected pass needs a perihelion timestamp within Start_UTC and Stop_UTC.")
 
     sunspots = load_sunspots(sunspot_csv) if plot_sunspots else None
-    heights = ([1.6] if plot_sunspots else []) + [2.5] * len(passes)
+    heights = ([1.5] if plot_sunspots else []) + [2] * len(passes)
     fig, panels = plt.subplots(len(heights), 1, squeeze=False, figsize=(9, sum(heights)),
                                gridspec_kw={"height_ratios": heights})
     axs = panels[:, 0]
     if plot_sunspots:
-        plot_sunspot_overview(axs[0], sunspots, all_passes, dict(zip(passes.index, perihelia)))
+        plot_sunspot_overview(axs[0], sunspots, dict(zip(passes.index, perihelia)))
     sis_axes = axs[-len(passes):]
     tick_limit = HALF_WINDOW.days // 5 * 5
     days = range(-tick_limit, tick_limit + 1, 5)
-    try:
-        for ax, row, perihelion in zip(sis_axes, passes.index, perihelia):
-            start, stop = perihelion - HALF_WINDOW, perihelion + HALF_WINDOW
-            pha = SIS_PHA(start, stop)
-            pha.plot_oos_spec(ax=ax, **oos_options)
-            ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
-            ax.set_xlim(start, stop)
-            ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(5))
-            tick_parameters(ax, labelbottom=ax is axs[-1])
-            ax.text(0.99, 0.97, f"Pass {row + 1} · {perihelion:%Y-%m-%d} UTC",
-                    transform=ax.transAxes, ha="right", va="top", fontsize=9)
-    except (FileNotFoundError, IndexError, ValueError) as error:
-        plt.close(fig)
-        raise RuntimeError(f"Could not plot the SIS PHA pass {start} to {stop} UTC: {error}") from error
+    for ax, row, perihelion in zip(sis_axes, passes.index, perihelia):
+        start, stop = perihelion - HALF_WINDOW, perihelion + HALF_WINDOW
+        pha = SIS_PHA(start, stop)
+        pha.plot_oos_spec(ax=ax, **oos_options)
+        ax.set_xticks([perihelion + pd.Timedelta(days=day) for day in days], labels=list(days))
+        ax.set_xlim(start, stop)
+        ax.xaxis.set_minor_locator(ticker.AutoMinorLocator(5))
+        tick_parameters(ax, labelbottom=ax is axs[-1])
+        ax.text(0.99, 0.01, f"Peri {row + 3} · {perihelion:%Y-%m-%d} UTC", transform=ax.transAxes, 
+                ha="right", va="bottom", fontsize=10, fontweight='bold')
+
 
     axs[-1].set_xlabel("Days since perihelion")
     fig.tight_layout()
     fig.subplots_adjust(hspace=0.05)
     if plot_sunspots:
         box = axs[0].get_position()
-        axs[0].set_position([box.x0 + box.width / 4, box.y0, box.width / 2, box.height])
+        axs[0].set_position([box.x0+box.width/3, box.y0, box.width*(2/3), box.height])
     return fig, axs
 
 
